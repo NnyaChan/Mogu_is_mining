@@ -90,6 +90,7 @@ public class PlayerManager : MonoBehaviour
     {
         if (InputLocked)
         {
+            SetVelocity(0f, isClimb ? 0f : rigid.linearVelocity.y); //좌우로 미끄러지지 않게 멈춤 (낙하 중이면 중력은 유지)
             UpdateAnimation(false, Vector2.zero); //대기 자세로
             return;
         }
@@ -97,10 +98,12 @@ public class PlayerManager : MonoBehaviour
         bool walking = false;                //지상에서 실제로 걷는 중인지 (애니메이션용)
         Vector2 climbMove = Vector2.zero;     //벽타기 중 실제로 움직이는 축 (애니메이션용, 절댓값)
 
-        //입력받은 inputVec값을 현 좌표에 더해주는 방식
-        if (isClimb && CanClimbTo(this.transform.position + (new Vector3(inputVec.x, inputVec.y, 0) * speed * Time.deltaTime), true))
+        //이동은 리지드바디 속도로 처리한다. (transform으로 위치를 직접 옮기면 벽에 파고들었다가 물리에 밀려나며 떨린다)
+        //물리 한 스텝이 한 프레임보다 길 수 있으므로, 벽타기 가능 판정은 둘 중 긴 시간만큼 앞을 내다본다.
+        float lookAhead = speed * Mathf.Max(Time.deltaTime, Time.fixedDeltaTime);
+        if (isClimb && CanClimbTo(this.transform.position + (Vector3)(inputVec * lookAhead), true))
         {
-            this.transform.Translate(new Vector3(inputVec.x, inputVec.y, 0) * speed * Time.deltaTime);
+            SetVelocity(inputVec.x * speed, inputVec.y * speed);
             climbMove = new Vector2(Mathf.Abs(inputVec.x), Mathf.Abs(inputVec.y));
             if (climbTime <= 0 && IsGrounded() && rigid.gravityScale == 0)
             {
@@ -112,13 +115,23 @@ public class PlayerManager : MonoBehaviour
         }
         else if (!isClimb || IsGrounded()) //벽타기 중에는 막힌 칸에 공중으로 파고들지 않도록 바닥에서만 좌우 이동
         {
-            this.transform.Translate(new Vector3(inputVec.x, 0, 0) * speed * Time.deltaTime);
+            //일반 상태: 세로 속도는 중력에 맡긴다. 벽타기 중(중력 0)에는 세로로 흘러가지 않게 0
+            SetVelocity(inputVec.x * speed, isClimb ? 0f : rigid.linearVelocity.y);
             walking = inputVec.x != 0;
+        }
+        else
+        {
+            SetVelocity(0f, 0f); //벽타기 중 갈 수 없는 방향: 제자리에 멈춤 (중력 0이라 남은 속도로 미끄러지지 않게)
         }
 
         UpdateAnimation(walking, climbMove);
 
         if (climbTime > 0) { climbTime -= Time.deltaTime; }
+    }
+
+    void SetVelocity(float x, float y)
+    {
+        rigid.linearVelocity = new Vector2(x, y);
     }
 
     public void Move(InputAction.CallbackContext context)
@@ -199,9 +212,11 @@ public class PlayerManager : MonoBehaviour
             isClimb = true;
             SetClimbModel(true);
             rigid.gravityScale = 0;
+            rigid.linearVelocity = Vector2.zero; //낙하 중에 시작해도 남은 속도로 흘러가지 않게
             if (backTilemap.GetTile(backTilemap.WorldToCell(this.transform.position + (Vector3)inputVec)) != null)
             {
-                this.transform.Translate(new Vector3(inputVec.x, inputVec.y, 0) * speed * 0.3f);
+                //시작할 때 파낸 칸 쪽으로 살짝 붙여주는 순간이동 (리지드바디 위치로 옮겨야 보간과 어긋나지 않는다)
+                rigid.position += inputVec * speed * 0.3f;
             }
             Debug.Log("벽타기 모드 시작");
         }
@@ -222,6 +237,7 @@ public class PlayerManager : MonoBehaviour
         position.z = this.transform.position.z;
         Vector3 delta = position - this.transform.position;
         this.transform.position = position;
+        rigid.position = position; //Interpolate가 켜져 있으면 transform만 바꾸면 이전 위치로 되돌아갈 수 있어 리지드바디도 함께 옮긴다
         CinemachineCore.OnTargetObjectWarped(this.transform, delta); //카메라가 감쇠로 끌려가지 않고 바로 따라오게 한다
     }
 

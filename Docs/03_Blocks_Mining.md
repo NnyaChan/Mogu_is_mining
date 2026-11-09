@@ -42,7 +42,7 @@
 | Lv6 | 마법봉 | 500G | 5층 (최종 도구, 거의 즉시 채굴) |
 
 - 인터넷 상점에서 구매하는 것으로 가정 (다른 아이템과 동일하게 다음 날 풍선 배송)
-- 현재 코드: `MiningController.toolLevel` 인스펙터 값. 추후 플레이어 데이터에서 가져올 것.
+- 현재 코드: `PlayerData.pickaxeLevel`이 기준 (`MiningController.ToolLevel`이 읽음). 테스트 중에는 `DebugMode`에서 실시간 조정.
 
 ## 채굴 시간 공식
 

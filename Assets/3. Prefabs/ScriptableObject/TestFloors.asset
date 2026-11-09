@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: TestFloors
   m_EditorClassIdentifier: Assembly-CSharp::Floor
   floorData:
-  - floorWidth: 15
+  - floorWidth: 25
     floorLength: 10
     soilTile: {fileID: 11400000, guid: 00b80df32f71bca4da3c2d74e7efc6a5, type: 2}
     backTile: {fileID: 11400000, guid: 5f2b6a825bb804a4fa927a09f5bd3a0c, type: 2}
@@ -27,7 +27,7 @@ MonoBehaviour:
     - mineralTileBase: {fileID: 11400000, guid: 3d274b679bb648a429b6f32747531808, type: 2}
       min: 1
       max: 3
-  - floorWidth: 15
+  - floorWidth: 25
     floorLength: 10
     soilTile: {fileID: 11400000, guid: 32a8d916a4c14354bb215a2efa986208, type: 2}
     backTile: {fileID: 11400000, guid: b658f7d48600bb34ebb1df3802a2db2e, type: 2}
@@ -47,7 +47,7 @@ MonoBehaviour:
     - mineralTileBase: {fileID: 11400000, guid: 4b29172af716e994494f76837079448a, type: 2}
       min: 0
       max: 3
-  - floorWidth: 15
+  - floorWidth: 25
     floorLength: 10
     soilTile: {fileID: 11400000, guid: f7620b4235965b44da91522af7261267, type: 2}
     backTile: {fileID: 11400000, guid: a5d1eb5752bea1247ae9c1313614d64c, type: 2}
@@ -70,7 +70,7 @@ MonoBehaviour:
     - mineralTileBase: {fileID: 11400000, guid: 83ae20387d5455d4084a15a3873b0e93, type: 2}
       min: 1
       max: 4
-  - floorWidth: 15
+  - floorWidth: 25
     floorLength: 10
     soilTile: {fileID: 11400000, guid: 27d80463ac6470b428a611389a69d4c0, type: 2}
     backTile: {fileID: 11400000, guid: 910b8a610bd05d143b0b9f6e790d709b, type: 2}
@@ -90,7 +90,7 @@ MonoBehaviour:
     - mineralTileBase: {fileID: 11400000, guid: 9467e26959020a14882e3199b8942dfa, type: 2}
       min: 0
       max: 2
-  - floorWidth: 15
+  - floorWidth: 25
     floorLength: 10
     soilTile: {fileID: 11400000, guid: 57e9999100d74ca429d424e921c8e3c7, type: 2}
     backTile: {fileID: 11400000, guid: 41c702214f1042644b7a6e2f5b5404f8, type: 2}

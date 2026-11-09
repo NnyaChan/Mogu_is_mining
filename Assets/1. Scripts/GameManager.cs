@@ -19,6 +19,10 @@ public class GameManager : MonoBehaviour
     public PlayerData Data { get; private set; } //세이브 대상 플레이어 데이터. 씬을 다시 불러와도 유지된다
     public int Day => Data.day;
 
+    //디버그 세션: DebugMode를 한 번이라도 켜면 이번 실행이 끝날 때까지 true.
+    //이 동안의 저장/불러오기/초기화는 전부 save_debug.json에서만 일어나고, 마스터 세이브(save.json)는 변경되지 않는다.
+    public bool IsDebugSession { get; private set; }
+
     [SerializeField] float blackoutSeconds = 1f; //암전 시간
     [SerializeField] bool debugSaveKeys = true;  //임시 테스트 키: F5 저장 / F9 불러오기 / F12 초기화 (나중에 설정키로 대체)
 
@@ -76,8 +80,16 @@ public class GameManager : MonoBehaviour
         else yield return new WaitForSecondsRealtime(blackoutSeconds);
 
         Data.day++;
-        SaveSystem.Save(Data); //취침 시 자동저장 (현재는 일차 종료 시점에 저장)
+        SaveSystem.Save(Data, IsDebugSession); //취침 시 자동저장 (현재는 일차 종료 시점에 저장)
         ReloadScene();
+    }
+
+    //DebugMode가 켜질 때 호출된다. 지금 메모리에 있는 데이터(마스터에서 불러온 값)를 이어서 쓰되, 이후 저장은 디버그 파일로만 간다.
+    public void BeginDebugSession()
+    {
+        if (IsDebugSession) return;
+        IsDebugSession = true;
+        Debug.Log("[디버그] 디버그 세션 시작: 이번 실행이 끝날 때까지 저장은 save_debug.json에만 됩니다. 마스터 세이브(save.json)는 변경되지 않습니다.");
     }
 
     void ReloadScene()
@@ -92,16 +104,19 @@ public class GameManager : MonoBehaviour
 
         if (Keyboard.current.f5Key.wasPressedThisFrame)
         {
-            SaveSystem.Save(Data);
+            SaveSystem.Save(Data, IsDebugSession);
         }
         else if (Keyboard.current.f9Key.wasPressedThisFrame)
         {
-            Data = SaveSystem.Load() ?? new PlayerData();
+            //디버그 세션에서 디버그 파일이 아직 없으면 마스터 세이브에서 시작한다 (읽기만 함)
+            Data = SaveSystem.Load(IsDebugSession)
+                ?? (IsDebugSession ? SaveSystem.Load() : null)
+                ?? new PlayerData();
             ReloadScene();
         }
         else if (Keyboard.current.f12Key.wasPressedThisFrame)
         {
-            SaveSystem.Delete();
+            SaveSystem.Delete(IsDebugSession); //디버그 세션이면 디버그 파일만 지운다
             Data = new PlayerData();
             ReloadScene();
         }

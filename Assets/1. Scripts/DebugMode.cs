@@ -1,0 +1,112 @@
+using UnityEngine;
+
+//디버그 모드: 체크박스를 켜면 플레이 중 인스펙터에서 일부 데이터를 실시간으로 조정할 수 있다.
+//동작 방식: 매 프레임 실제 값을 인스펙터에 표시하고, 사용자가 인스펙터 값을 바꾸면 그 값을 실제 데이터에 반영한다.
+//씬 오브젝트이므로 하루가 끝나 씬이 다시 로드되면 체크박스는 씬에 저장된 값으로 돌아간다.
+//한 번이라도 켜면 GameManager가 디버그 세션이 되어, 이번 실행 동안의 저장은 save_debug.json에만 된다. (마스터 save.json 보호)
+public class DebugMode : MonoBehaviour
+{
+    [SerializeField] bool debugMode = false; //켜면 아래 값들을 플레이 중에 조정할 수 있다
+
+    [Header("플레이어 데이터 (PlayerData)")]
+    [SerializeField, Range(1, BlockCatalog.ToolLevelCount)] int pickaxeLevel = 1;
+    [SerializeField, Range(0, PlayerData.MaxClawLevel)] int clawLevel = 0;
+    [SerializeField] int money = 0;
+    [SerializeField, Min(1)] int day = 1;
+
+    [Header("랜턴")]
+    [SerializeField, Min(0f)] float lanternRemaining = 0f; //남은 시간(초)
+    [SerializeField] bool freezeLantern = false;           //켜면 광산 안에서도 랜턴이 닳지 않는다
+
+    //마지막으로 동기화한 값. 인스펙터 값이 이것과 다르면 사용자가 바꾼 것으로 본다.
+    int lastPickaxe, lastClaw, lastMoney, lastDay;
+    float lastLantern;
+    bool lastFreeze;
+    bool synced; //디버그 모드를 켠 뒤 처음 한 번은 실제 값을 가져오기만 한다
+
+    LanternManager lantern;
+
+    void Awake()
+    {
+        lantern = FindAnyObjectByType<LanternManager>();
+    }
+
+    void Update()
+    {
+        if (!debugMode)
+        {
+            if (synced && lantern != null) lantern.Frozen = false; //디버그 모드를 끄면 랜턴 정지도 해제
+            synced = false;
+            return;
+        }
+
+        //켜는 순간부터 이번 실행의 저장은 디버그 파일로만 간다 (마스터 세이브 보호)
+        if (GameManager.Instance != null) GameManager.Instance.BeginDebugSession();
+
+        if (synced) ApplyChanges();
+        PullFromGame();
+        synced = true;
+    }
+
+    //인스펙터에서 바뀐 값만 실제 데이터에 반영한다.
+    void ApplyChanges()
+    {
+        PlayerData data = GameManager.Instance != null ? GameManager.Instance.Data : null;
+        if (data != null)
+        {
+            if (pickaxeLevel != lastPickaxe)
+            {
+                Debug.Log($"[디버그] 곡괭이 Lv{data.pickaxeLevel} → Lv{pickaxeLevel}");
+                data.pickaxeLevel = pickaxeLevel;
+            }
+            if (clawLevel != lastClaw)
+            {
+                Debug.Log($"[디버그] 클로 +{data.clawLevel} → +{clawLevel}");
+                data.clawLevel = clawLevel;
+            }
+            if (money != lastMoney)
+            {
+                Debug.Log($"[디버그] 소지금 {data.money}G → {money}G");
+                data.money = money;
+            }
+            if (day != lastDay)
+            {
+                Debug.Log($"[디버그] 일차 {data.day} → {day}");
+                data.day = day;
+            }
+        }
+
+        if (lantern != null)
+        {
+            if (!Mathf.Approximately(lanternRemaining, lastLantern))
+            {
+                lantern.DebugSetRemaining(lanternRemaining);
+                Debug.Log($"[디버그] 랜턴 남은 시간 → {lantern.Remaining:F1}초");
+            }
+            if (freezeLantern != lastFreeze)
+            {
+                lantern.Frozen = freezeLantern;
+                Debug.Log($"[디버그] 랜턴 정지 {(freezeLantern ? "켬" : "끔")}");
+            }
+        }
+    }
+
+    //실제 값을 인스펙터에 표시하고, 비교 기준값도 갱신한다.
+    void PullFromGame()
+    {
+        if (GameManager.Instance != null)
+        {
+            PlayerData data = GameManager.Instance.Data;
+            pickaxeLevel = lastPickaxe = data.pickaxeLevel;
+            clawLevel = lastClaw = data.clawLevel;
+            money = lastMoney = data.money;
+            day = lastDay = data.day;
+        }
+
+        if (lantern != null)
+        {
+            lanternRemaining = lastLantern = lantern.Remaining;
+            freezeLantern = lastFreeze = lantern.Frozen;
+        }
+    }
+}
