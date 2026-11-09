@@ -3,6 +3,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
+//플레이어 이동 담당: 좌우 이동, 벽타기(Shift), 앞/뒷모습 모델 전환, 바라보는 방향, Animator 파라미터 전달.
+//일차 종료 연출(정산/암전) 중에는 입력을 받지 않는다.
 public class PlayerManager : MonoBehaviour
 {
     [SerializeField] CapsuleCollider2D collider; //플레이어의 콜라이더
@@ -12,38 +14,47 @@ public class PlayerManager : MonoBehaviour
     [SerializeField] bool facesLeftByDefault = true; //모델이 기본으로 왼쪽을 보고 있는지 (좌우가 반대로 나오면 체크 해제)
     [SerializeField] private LayerMask groundLayer; //바닥으로 인식할 레이어.
     [SerializeField] int surfaceClimbRows = 1; //맵 최상단 위로 벽타기가 가능한 줄 수 (1 = 지상 한 줄)
+
+    //TileBreaker에서 가져오는 참조 (인스펙터에 따로 넣을 필요 없음)
     Tilemap frontTilemap;
+    Tilemap backTilemap;
     RandomMapGenerator generator;
 
-    private float rayGroundDistance = 1f; //레이캐스트를 쏠 거리.
-    private float lookAheadDistance = 0.1f; // 레이캐스트를 쏘는 방향으로 보정할 거리
-    public Tilemap backTilemap; //뒷배경 타일맵
+    const float RayGroundDistance = 1f;   //바닥 판정 레이캐스트를 쏠 거리
+    const float LookAheadDistance = 0.1f; //레이캐스트를 이동 방향으로 앞당길 거리
 
-    [SerializeField] float climbTime = 0f; // 오르기 가능 여부를 체크하는 타이머 역할의 변수 겸 벽타기 종료 가능까지 남은 시간을 체크하는 변수.
+    //벽타기를 끝낼 수 없는 남은 시간(초). 0보다 크면 바닥에 닿아도 벽타기가 유지된다.
+    //벽타기 시작 시 1초, 방향키 입력이 바뀔 때마다 0.5초로 다시 채워진다.
+    float climbTime = 0f;
 
     private Vector2 inputVec;
     private float speed = 3f;
     private bool isFliped = false;
-    public bool isClimb = false;
+    bool isClimb = false;
 
-    //애니메이터 파라미터 (Mole_Front: IsMoving/IsMining, Mole_Back: MoveX/MoveY)
+    //애니메이터 파라미터 (Mole_Front: IsMoving/IsMining/MineSpeed, Mole_Back: MoveX/MoveY/IsMining/MineSpeed)
     static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
     static readonly int IsMiningHash = Animator.StringToHash("IsMining");
     static readonly int MoveXHash = Animator.StringToHash("MoveX");
     static readonly int MoveYHash = Animator.StringToHash("MoveY");
-    static readonly int MineSpeedHash = Animator.StringToHash("MineSpeed"); //Front_Mine 상태의 Speed 배율 파라미터
-    static readonly int MineStateHash = Animator.StringToHash("Front_Mine");
-    const string MineClipName = "Front_Mine";
+    static readonly int MineSpeedHash = Animator.StringToHash("MineSpeed"); //채굴 상태(Front_Mine/Back_Mine)의 Speed 배율 파라미터
+    const string FrontMineName = "Front_Mine"; //앞모습 채굴 상태·클립 이름
+    const string BackMineName = "Back_Mine";   //벽타기(뒷모습) 채굴 상태·클립 이름
+    static readonly int FrontMineStateHash = Animator.StringToHash(FrontMineName);
+    static readonly int BackMineStateHash = Animator.StringToHash(BackMineName);
     Animator frontAnimator;
     Animator backAnimator;
     MiningController mining;
-    float mineClipLength; //채굴 클립 원래 길이(초). 채굴 시간에 맞춰 재생 속도를 정하는 데 쓴다
+    float frontMineClipLength; //채굴 클립 원래 길이(초). 채굴 시간에 맞춰 재생 속도를 정하는 데 쓴다
+    float backMineClipLength;
     InputAction climbAction; //벽타기 키(Shift). 방향키 입력 시점에 눌림 상태를 확인한다
 
     void Start()
     {
         climbAction = GetComponent<PlayerInput>().actions["Climbing"];
-        frontTilemap = FindAnyObjectByType<TileBreaker>().frontTilemap;
+        TileBreaker breaker = FindAnyObjectByType<TileBreaker>();
+        frontTilemap = breaker.FrontTilemap;
+        backTilemap = breaker.BackTilemap;
         generator = FindAnyObjectByType<RandomMapGenerator>();
         mining = FindAnyObjectByType<MiningController>();
 
@@ -55,15 +66,10 @@ public class PlayerManager : MonoBehaviour
         frontAnimator = frontModel.GetComponentInChildren<Animator>(true);
         backAnimator = backModel.GetComponentInChildren<Animator>(true);
         SetClimbModel(false);
+        ApplyFlip(); //시작 방향도 같은 규칙으로 맞춘다 (뒷모습 모델의 반대 반전 포함)
 
-        if (frontAnimator != null && frontAnimator.runtimeAnimatorController != null)
-        {
-            foreach (AnimationClip clip in frontAnimator.runtimeAnimatorController.animationClips)
-            {
-                if (clip.name == MineClipName) { mineClipLength = clip.length; break; }
-            }
-            if (mineClipLength <= 0f) Debug.LogWarning($"[플레이어] '{MineClipName}' 클립을 찾지 못했습니다. 채굴 애니메이션 속도 보정이 꺼집니다.");
-        }
+        frontMineClipLength = FindClipLength(frontAnimator, FrontMineName);
+        backMineClipLength = FindClipLength(backAnimator, BackMineName);
         if (mining != null) mining.OnMiningStarted += OnMiningStarted;
     }
 
@@ -72,15 +78,40 @@ public class PlayerManager : MonoBehaviour
         if (mining != null) mining.OnMiningStarted -= OnMiningStarted;
     }
 
+    //애니메이터 컨트롤러에서 이름이 같은 클립의 길이(초)를 찾는다. 없으면 0 (속도 보정 꺼짐)
+    float FindClipLength(Animator animator, string clipName)
+    {
+        if (animator == null || animator.runtimeAnimatorController == null) return 0f;
+        foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
+        {
+            if (clip.name == clipName) return clip.length;
+        }
+        Debug.LogWarning($"[플레이어] '{clipName}' 클립을 찾지 못했습니다. 채굴 애니메이션 속도 보정이 꺼집니다.");
+        return 0f;
+    }
+
     //채굴이 (새로) 시작될 때마다 호출된다. 조준 칸이 바뀌어 다시 시작하는 경우도 포함.
-    //채굴 애니메이션을 처음부터 다시 재생하고, 한 번 재생하는 시간이 채굴 시간과 같도록 속도를 맞춘다.
+    //현재 켜진 모델(지상=앞모습, 벽타기=뒷모습)의 채굴 애니메이션을 처음부터 다시 재생하고,
+    //한 번 재생하는 시간이 채굴 시간과 같도록 속도를 맞춘다.
     void OnMiningStarted(Vector3Int cell, float time)
     {
-        if (frontAnimator == null || !frontModel.activeInHierarchy || time <= 0f) return;
+        if (time <= 0f) return;
+        if (isClimb) PlayMine(backAnimator, backModel, BackMineStateHash, backMineClipLength, time);
+        else PlayMine(frontAnimator, frontModel, FrontMineStateHash, frontMineClipLength, time);
+    }
 
-        if (mineClipLength > 0f) frontAnimator.SetFloat(MineSpeedHash, mineClipLength / time);
-        frontAnimator.SetBool(IsMiningHash, true); //Play 직후 Mine→Idle 전환이 한 프레임 끼어드는 것을 방지
-        frontAnimator.Play(MineStateHash, 0, 0f);
+    void PlayMine(Animator animator, GameObject model, int stateHash, float clipLength, float time)
+    {
+        if (animator == null || model == null || !model.activeInHierarchy) return;
+        if (!animator.HasState(0, stateHash))
+        {
+            Debug.LogWarning($"[플레이어] {animator.runtimeAnimatorController.name} 컨트롤러에 채굴 상태가 없습니다.");
+            return;
+        }
+
+        if (clipLength > 0f) animator.SetFloat(MineSpeedHash, clipLength / time);
+        animator.SetBool(IsMiningHash, true); //Play 직후 Mine→Idle 전환이 한 프레임 끼어드는 것을 방지
+        animator.Play(stateHash, 0, 0f);
     }
 
     //일차 종료 연출(정산/암전) 중에는 입력을 받지 않고 멈춘다.
@@ -101,17 +132,11 @@ public class PlayerManager : MonoBehaviour
         //이동은 리지드바디 속도로 처리한다. (transform으로 위치를 직접 옮기면 벽에 파고들었다가 물리에 밀려나며 떨린다)
         //물리 한 스텝이 한 프레임보다 길 수 있으므로, 벽타기 가능 판정은 둘 중 긴 시간만큼 앞을 내다본다.
         float lookAhead = speed * Mathf.Max(Time.deltaTime, Time.fixedDeltaTime);
-        if (isClimb && CanClimbTo(this.transform.position + (Vector3)(inputVec * lookAhead), true))
+        if (isClimb && CanClimbTo(this.transform.position + (Vector3)(inputVec * lookAhead)))
         {
             SetVelocity(inputVec.x * speed, inputVec.y * speed);
             climbMove = new Vector2(Mathf.Abs(inputVec.x), Mathf.Abs(inputVec.y));
-            if (climbTime <= 0 && IsGrounded() && rigid.gravityScale == 0)
-            {
-                isClimb = false;
-                SetClimbModel(false);
-                rigid.gravityScale = 1;
-                Debug.Log("벽타기 모드 종료");
-            }
+            if (climbTime <= 0 && IsGrounded()) ExitClimb(); //바닥에 닿으면 벽타기 종료
         }
         else if (!isClimb || IsGrounded()) //벽타기 중에는 막힌 칸에 공중으로 파고들지 않도록 바닥에서만 좌우 이동
         {
@@ -124,6 +149,7 @@ public class PlayerManager : MonoBehaviour
             SetVelocity(0f, 0f); //벽타기 중 갈 수 없는 방향: 제자리에 멈춤 (중력 0이라 남은 속도로 미끄러지지 않게)
         }
 
+        UpdateFacing();
         UpdateAnimation(walking, climbMove);
 
         if (climbTime > 0) { climbTime -= Time.deltaTime; }
@@ -134,21 +160,13 @@ public class PlayerManager : MonoBehaviour
         rigid.linearVelocity = new Vector2(x, y);
     }
 
+    //PlayerInput 이벤트: Player/Move
     public void Move(InputAction.CallbackContext context)
     {
         if (InputLocked) return;
         inputVec = context.ReadValue<Vector2>();
         climbTime = 0.5f;
-        if (inputVec.x > 0 && isFliped == false)
-        {
-            isFliped = true;
-            ApplyFlip();
-        }
-        else if (inputVec.x < 0 && isFliped == true)
-        {
-            isFliped = false;
-            ApplyFlip();
-        }
+        UpdateFacing();
         ClimbCheck(); //Shift를 먼저 누른 경우 방향키 입력 시점에 벽타기를 시작한다
     }
 
@@ -163,11 +181,12 @@ public class PlayerManager : MonoBehaviour
         {
             backAnimator.SetFloat(MoveXHash, 0f);
             backAnimator.SetFloat(MoveYHash, 0f);
+            backAnimator.SetBool(IsMiningHash, false);
         }
     }
 
     //활성화된 모델의 애니메이터에만 파라미터를 보낸다.
-    //채굴 중이면 걷기보다 채굴 애니메이션이 우선이다 (트랜지션에서 처리). 벽타기 중에는 채굴 애니메이션 없음.
+    //채굴 중이면 걷기/벽타기 이동보다 채굴 애니메이션이 우선이다 (트랜지션에서 처리).
     void UpdateAnimation(bool walking, Vector2 climbMove)
     {
         if (isClimb)
@@ -175,6 +194,7 @@ public class PlayerManager : MonoBehaviour
             if (backAnimator == null) return;
             backAnimator.SetFloat(MoveXHash, climbMove.x);
             backAnimator.SetFloat(MoveYHash, climbMove.y);
+            backAnimator.SetBool(IsMiningHash, mining != null && mining.IsMining);
         }
         else
         {
@@ -184,12 +204,36 @@ public class PlayerManager : MonoBehaviour
         }
     }
 
+    //바라보는 방향을 정한다.
+    //벽타기 중 채굴하고 있으면 채굴 중인 칸 쪽을 본다 (바로 위/아래 칸이면 방향 유지).
+    //그 외에는 좌우 입력 방향을 본다. 채굴이 끝나면 다시 입력 방향으로 돌아온다.
+    void UpdateFacing()
+    {
+        if (isClimb && mining != null && mining.IsMining)
+        {
+            int dx = mining.LockedCell.x - frontTilemap.WorldToCell(this.transform.position).x;
+            if (dx != 0) SetFacing(dx > 0);
+        }
+        else if (inputVec.x != 0)
+        {
+            SetFacing(inputVec.x > 0);
+        }
+    }
+
+    //right: true면 오른쪽, false면 왼쪽을 보게 한다. (isFliped == true가 오른쪽)
+    void SetFacing(bool right)
+    {
+        if (isFliped == right) return;
+        isFliped = right;
+        ApplyFlip();
+    }
+
     //본(bone) 리깅 모델이라 flipX 대신 모델 루트의 localScale.x로 좌우를 뒤집는다.
     void ApplyFlip()
     {
         float sign = (isFliped == facesLeftByDefault) ? -1f : 1f;
         FlipModel(frontModel, sign);
-        FlipModel(backModel, sign);
+        FlipModel(backModel, -sign); //뒷모습 모델은 앞모습과 기본 방향이 반대라 반대로 뒤집는다
     }
 
     void FlipModel(GameObject model, float sign)
@@ -200,6 +244,7 @@ public class PlayerManager : MonoBehaviour
         model.transform.localScale = s;
     }
 
+    //PlayerInput 이벤트: Player/Climbing (Move에서도 호출)
     //Shift와 방향키가 함께 눌려 있으면 벽타기를 시작한다. 두 키를 누르는 순서는 상관없다.
     public void ClimbCheck()
     {
@@ -208,7 +253,7 @@ public class PlayerManager : MonoBehaviour
         if (backTilemap.WorldToCell(this.transform.position).y > generator.TopCellY) return; //지상(맵 최상단 위)에서는 벽타기를 시작할 수 없다
         if (!isClimb)
         {
-            climbTime = 1f; // 벽타기 시작 후 1초동안 벽타기 중지를 불가하게 만듬.
+            climbTime = 1f; //벽타기 시작 후 1초 동안은 바닥에 닿아도 벽타기가 끝나지 않는다
             isClimb = true;
             SetClimbModel(true);
             rigid.gravityScale = 0;
@@ -218,19 +263,24 @@ public class PlayerManager : MonoBehaviour
                 //시작할 때 파낸 칸 쪽으로 살짝 붙여주는 순간이동 (리지드바디 위치로 옮겨야 보간과 어긋나지 않는다)
                 rigid.position += inputVec * speed * 0.3f;
             }
-            Debug.Log("벽타기 모드 시작");
+            Debug.Log("[플레이어] 벽타기 시작");
         }
+    }
+
+    //벽타기를 끝내고 일반 상태(앞모습, 중력 1)로 되돌린다.
+    void ExitClimb()
+    {
+        if (!isClimb) return;
+        isClimb = false;
+        SetClimbModel(false);
+        rigid.gravityScale = 1;
+        Debug.Log("[플레이어] 벽타기 종료");
     }
 
     //해당 위치(월드 좌표)로 순간이동한다. 벽타기 중이었다면 일반 상태로 되돌린다.
     public void TeleportTo(Vector3 position)
     {
-        if (isClimb)
-        {
-            isClimb = false;
-            SetClimbModel(false);
-            rigid.gravityScale = 1;
-        }
+        ExitClimb();
         climbTime = 0f;
         rigid.linearVelocity = Vector2.zero;
 
@@ -241,10 +291,8 @@ public class PlayerManager : MonoBehaviour
         CinemachineCore.OnTargetObjectWarped(this.transform, delta); //카메라가 감쇠로 끌려가지 않고 바로 따라오게 한다
     }
 
-    //벽타기로 해당 위치(월드 좌표)로 이동할 수 있는지 판정한다.
-    //allowSurfaceRow: true면 맵 최상단 위 지상 줄까지 허용 (이미 벽타기 중일 때),
-    //false면 맵 안쪽 칸만 허용 (벽타기를 시작할 때)
-    bool CanClimbTo(Vector3 worldPos, bool allowSurfaceRow)
+    //벽타기 중 해당 위치(월드 좌표)로 이동할 수 있는지 판정한다.
+    bool CanClimbTo(Vector3 worldPos)
     {
         Vector3Int cell = backTilemap.WorldToCell(worldPos);
 
@@ -257,33 +305,17 @@ public class PlayerManager : MonoBehaviour
             return frontTilemap.GetTile(cell) == null && backTilemap.GetTile(cell) != null;
         }
 
-        //맵 최상단 위(지상 줄): 이미 벽타기 중일 때만, 지상 줄 높이까지 허용
-        return allowSurfaceRow
-            && cell.y <= generator.TopCellY + surfaceClimbRows
+        //맵 최상단 위(지상 줄): surfaceClimbRows 줄 높이까지 허용
+        return cell.y <= generator.TopCellY + surfaceClimbRows
             && frontTilemap.GetTile(cell) == null;
     }
 
-    // 현재 바닥에 닿아있는지 확인하는 함수
+    //현재 바닥에 닿아있는지 확인한다. 이동 방향으로 조금 앞당긴 위치에서 아래로 레이를 쏜다.
     private bool IsGrounded()
     {
-        float directionX = Mathf.Sign(inputVec.x); //Mathf.Sign을 이용해 inputVec.x의 부호를 반환한다.
-
-        //콜라이더의 중심에서 나아가는 방향 * lookAheadDistance를 하여 나아가는 방향의 조금 앞쪽 방향을 가져온다.
-        Vector2 rayOrigin = new Vector2(collider.bounds.center.x + (directionX * lookAheadDistance), collider.bounds.center.y);
-
-        //rayOrigin의 아래방향으로 rayGroundDistance만큼 아래쪽을 쏴 groundLayer에 닿았는지 확인한다.
-        RaycastHit2D hit = Physics2D.Raycast(rayOrigin, Vector2.down, rayGroundDistance, groundLayer);
-
-        return hit.collider != null; //바닥에 닿아있다면 true 반환
+        float directionX = Mathf.Sign(inputVec.x); //이동 방향 부호 (입력이 없으면 +1)
+        Vector2 rayOrigin = new Vector2(collider.bounds.center.x + (directionX * LookAheadDistance), collider.bounds.center.y);
+        RaycastHit2D hit = Physics2D.Raycast(rayOrigin, Vector2.down, RayGroundDistance, groundLayer);
+        return hit.collider != null;
     }
-
 }
-
-/*
- *  [벽타기 매커니즘]
- *  1) 특정 키 (쉬프트+ WASD) 입력시 벽타기 가능한지(블럭 삭제시 뒤에 빈 공간 타일맵 따로 만들어서 해당 타일맵이 있는지 인식) 확인하기.
- *  	- 즉 타일맵을 두개 만들어서 각각 블럭이 차 있는 타일맵과 차 있지 않은 타일맵으로 구분. 타일맵 자체를 인스펙터창에서 연결해서 빈 타일맵쪽이 NULL인지 확인
- *  2. 벽타기 모드 진입
- *      - 빈 공간 타일맵에서 WASD로 이동. 바닥에 닿으면 벽타기 모드 종료. (IsGrounded()를 활용해 바닥인식.)
- *      - 중력을 껐다켰다하는걸로 벽타기 모드-일반 모드를 오가기.
-*/

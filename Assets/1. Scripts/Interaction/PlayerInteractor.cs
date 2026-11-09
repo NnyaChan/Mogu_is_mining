@@ -21,7 +21,6 @@ public class PlayerInteractor : MonoBehaviour
         if (hit != null && hit.TryGetComponent(out Interactable interactable))
         {
             interactable.Interact(player);
-            Debug.Log("e키 눌림");
         }
     }
 }

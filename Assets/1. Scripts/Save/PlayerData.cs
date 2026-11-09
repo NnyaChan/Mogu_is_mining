@@ -19,7 +19,7 @@ public class PlayerData
     public const int MaxClawLevel = 3;
 
     public int version = CurrentVersion;
-    public int day = 1;           //다음에 시작할 일차 (취침 시 저장하므로 저장 시점엔 이미 +1된 값)
+    public int day = 1;           //다음에 시작할 일차 (일차 종료 시 +1한 뒤 저장하므로 저장된 값은 다음 날)
     public int money = 0;         //소지금(G). 마이너스 가능, 한도 없음
     public int pickaxeLevel = 1;  //1~6, 기본 곡괭이(Lv1)는 증정
     public int clawLevel = 0;     //0 = 없음, 1~3 = 클로 +1~+3
@@ -28,7 +28,7 @@ public class PlayerData
     public List<ItemStack> pendingOrders = new List<ItemStack>(); //배송 대기 주문 (다음 날 아침 도착)
 
     //획득한 광물 (id = BlockType 이름, 예: "Gold"). 흙은 집계하지 않는다.
-    //까마귀가 가져간 뒤 취침 시 정산되면 비워진다. (정산 기능 전에는 비워지지 않고 쌓인다)
+    //일차 종료 시 정산(Settlement.Apply)되면 비워진다.
     public List<ItemStack> todayMinerals = new List<ItemStack>();
 
     public void AddMineral(BlockType type, int amount = 1)

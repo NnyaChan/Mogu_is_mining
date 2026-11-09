@@ -1,10 +1,9 @@
 using System;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
-//채굴 진행도 관리: 클릭을 누르고 있는 동안 시간이 쌓이고, 다 차면 블록이 파괴된다.
-//조준(어느 칸을 노리는가)은 TileBreaker가, 시간 계산은 BlockCatalog가 담당한다.
+//채굴 진행도 관리: 채굴 버튼을 누르고 있는 동안 시간이 쌓이고, 다 차면 블록이 파괴된다.
+//조준과 입력(어느 칸을 노리는가, 버튼을 누르고 있는가)은 TileBreaker가, 시간 계산은 BlockCatalog가 담당한다.
 public class MiningController : MonoBehaviour
 {
     [SerializeField] BlockCatalog catalog;
@@ -27,7 +26,6 @@ public class MiningController : MonoBehaviour
     public bool IsMining { get; private set; }
     public Vector3Int LockedCell { get; private set; } //채굴 중인 칸. 조준(TileBreaker.TargetCell)이 이 칸에서 벗어나면 채굴이 리셋된다
     public float Progress => (IsMining && duration > 0f) ? Mathf.Clamp01(elapsed / duration) : 0f; //0~1
-    public float Duration => duration;
     //곡괭이 단계는 PlayerData.pickaxeLevel이 기준. 테스트 중 조정은 DebugMode에서 한다. (GameManager가 없으면 Lv1)
     public int ToolLevel => (GameManager.Instance != null) ? GameManager.Instance.Data.pickaxeLevel : 1;
 
@@ -40,22 +38,22 @@ public class MiningController : MonoBehaviour
     {
         breaker = FindAnyObjectByType<TileBreaker>();
         generator = FindAnyObjectByType<RandomMapGenerator>();
-        frontTilemap = breaker.frontTilemap;
-        backTilemap = breaker.backTilemap;
-        player = breaker.player.transform;
-        floor = breaker.floor;
+        frontTilemap = breaker.FrontTilemap;
+        backTilemap = breaker.BackTilemap;
+        player = breaker.Player.transform;
+        floor = breaker.Floor;
     }
 
     void Update()
     {
-        bool pressed = Mouse.current != null && Mouse.current.leftButton.isPressed;
+        bool pressed = breaker.IsMinePressed; //입력은 TileBreaker가 PlayerInput(Player/Mine)으로 받는다
         bool playing = GameManager.Instance == null || GameManager.Instance.IsPlaying;
 
         // ── 채굴 중: 진행 또는 취소 판정 ──
         if (IsMining)
         {
             if (!playing) { Cancel("일차 종료"); return; }
-            if (!pressed) { Cancel("마우스 버튼을 뗌"); return; }
+            if (!pressed) { Cancel("채굴 버튼을 뗌"); return; }
             if (!InRange(LockedCell)) { Cancel("채굴 범위를 벗어남"); return; }
             if (frontTilemap.GetTile(LockedCell) == null) { Cancel("대상 블록이 사라짐"); return; }
 
@@ -74,9 +72,9 @@ public class MiningController : MonoBehaviour
 
         // ── 채굴 중이 아님: 시작 조건 확인 ──
         if (!pressed) { hasRejected = false; return; }
-        if (!playing || !breaker.IsArmed) return;
+        if (!playing) return;
 
-        bool startInput = holdToContinue || Mouse.current.leftButton.wasPressedThisFrame;
+        bool startInput = holdToContinue || breaker.MinePressedThisFrame;
         if (startInput) TryBegin(breaker.TargetCell);
     }
 
@@ -143,7 +141,7 @@ public class MiningController : MonoBehaviour
         Debug.Log($"[채굴 거절] {reason}");
     }
 
-    //실제 파괴 처리. 기존 TileBreaker.ClickBlock의 파괴 로직과 동일하다.
+    //실제 파괴 처리: 앞 타일을 지우고 그 층의 뒷배경 타일을 깐 뒤, 파괴/획득 이벤트를 보낸다.
     void BreakBlock(Vector3Int cell, int floorIndex)
     {
         bool known = catalog.TryGetBlockType(frontTilemap.GetTile(cell), out BlockType type); //타일을 지우기 전에 종류를 확인

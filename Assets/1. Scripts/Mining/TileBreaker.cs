@@ -3,31 +3,36 @@ using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
-//조준 담당: 마우스 방향으로 타겟 셀을 정하고 포인터를 표시한다.
-//실제 채굴(시간, 취소, 파괴)은 MiningController가 처리한다.
+//조준 + 채굴 입력 담당: Aim/Mine 액션을 받아 타겟 셀을 정하고 포인터를 표시한다.
+//실제 채굴(시간, 취소, 파괴)은 MiningController가 IsMinePressed/TargetCell을 읽어 처리한다.
 public class TileBreaker : MonoBehaviour
 {
-    public GameObject player; //플레이어를 담을 변수
-    public Tilemap frontTilemap; //광물 타일맵
-    public Tilemap backTilemap; //뒷배경 타일맵
-    public Image pointer;
-    public RandomMapGenerator generator; //(기존 인스펙터 연결 유지용. 현재는 MiningController가 사용)
-    Vector2 mouseTrans;
+    [SerializeField] private GameObject player; //플레이어를 담을 변수
+    [SerializeField] private Tilemap frontTilemap; //광물 타일맵
+    [SerializeField] private Tilemap backTilemap; //뒷배경 타일맵
+    [SerializeField] private Image pointer;
+    [SerializeField] private Floor floor; //플로어 데이터 가져오기
+    Vector2 mouseTrans; //마우스의 좌표 (스크린 좌표)
     Vector3 worldMouseTrans; //월드좌표로 변환한 마우스좌표
     Vector3 direction; // 방향벡터를 담을 변수
-    Vector3Int targetCell;
+    Vector3Int targetCell; //목표로 하는 셀
     float angle; //방향계산을 위한 각도를 담을 변수
-    public int directionIndex;
-    public Floor floor; //플로어 데이터 가져오기
+    int directionIndex; //현 방향벡터가 가르키는 Directions의 인덱스
 
-    //플레이 시작 시 눌려 있던 클릭이 채굴로 이어지는 것을 막는 플래그.
-    //마우스 버튼이 한 번 떼어진 것을 확인한 뒤부터 입력을 받는다.
-    bool armed = false;
+    bool minePressed;          //Mine 액션을 누르고 있는가
+    int minePressedFrame = -1; //Mine 액션을 누른 프레임 (누른 순간 판정용)
 
     ZoneDetector zone; //광산 입장 상태 확인용 (포인터 표시 조건)
 
+    //다른 스크립트가 읽는 참조 (읽기 전용)
+    public GameObject Player => player;
+    public Tilemap FrontTilemap => frontTilemap;
+    public Tilemap BackTilemap => backTilemap;
+    public Floor Floor => floor;
+
     public Vector3Int TargetCell => targetCell; //MiningController가 읽는 타겟 셀
-    public bool IsArmed => armed;
+    public bool IsMinePressed => minePressed; //채굴 버튼을 누르고 있는가
+    public bool MinePressedThisFrame => minePressed && minePressedFrame == Time.frameCount; //이번 프레임에 막 눌렀는가
 
     //8방향(0=위, 시계방향)에 대응하는 셀 오프셋
     static readonly Vector3Int[] Directions =
@@ -44,17 +49,11 @@ public class TileBreaker : MonoBehaviour
 
     void Awake()
     {
-        if (generator == null) generator = FindAnyObjectByType<RandomMapGenerator>();
         zone = FindAnyObjectByType<ZoneDetector>();
     }
 
     void Update()
     {
-        if (!armed && Mouse.current != null && !Mouse.current.leftButton.isPressed)
-        {
-            armed = true;
-        }
-
         //포인터는 광산 안에서만 켠다. 일차 종료 연출(정산/암전) 중에는 포인터를 숨기고 조준 갱신을 멈춘다.
         bool locked = GameManager.Instance != null && !GameManager.Instance.IsPlaying;
         bool showPointer = zone != null && zone.InMine && !locked;
@@ -74,12 +73,32 @@ public class TileBreaker : MonoBehaviour
         pointer.color = (frontTilemap.GetTile(targetCell) != null) ? new Color(0, 0, 1f, 1f) : new Color(1f, 0, 0, 1f);
     }
 
-    public void MouseXY(InputAction.CallbackContext context)
+    //PlayerInput 이벤트: Player/Aim (마우스 스크린 좌표)
+    //게임패드 조준을 추가할 때는 스틱 방향을 받는 별도 처리가 필요하다.
+    public void Aim(InputAction.CallbackContext context)
     {
         mouseTrans = context.ReadValue<Vector2>();
     }
 
-    //이전에는 여기서 바로 블록을 부쉈지만, 이제 MiningController가 마우스 버튼 상태를 직접 읽어 처리한다.
-    //PlayerInput의 이벤트 연결이 끊기지 않도록 함수만 남겨둔다. (나중에 이벤트 연결을 지우고 이 함수도 삭제해도 됨)
-    public void ClickBlock(InputAction.CallbackContext context) { }
+    //PlayerInput 이벤트: Player/Mine (버튼)
+    //버튼 액션은 누르기 전부터 눌려 있던 입력에 started를 보내지 않으므로,
+    //씬 로드 직후 눌려 있던 클릭은 한 번 떼었다 누를 때까지 채굴로 이어지지 않는다.
+    public void Mine(InputAction.CallbackContext context)
+    {
+        if (context.started)
+        {
+            minePressed = true;
+            minePressedFrame = Time.frameCount;
+        }
+        else if (context.canceled)
+        {
+            minePressed = false;
+        }
+    }
+
+    //액션맵이 꺼지거나 오브젝트가 비활성화되면 canceled가 오지 않을 수 있어 눌림 상태를 풀어둔다.
+    void OnDisable()
+    {
+        minePressed = false;
+    }
 }

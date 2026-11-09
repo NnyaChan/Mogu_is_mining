@@ -37,7 +37,7 @@ public class FloorData
     [Tooltip("해당 층의 뒷배경 타일")]
     public TileBase backTile;
     [Tooltip("해당 층의 등장 광물")]
-    public MineralData[] Minerals;
+    public MineralData[] minerals;
 }
 
 //각 광물 개별의 데이터

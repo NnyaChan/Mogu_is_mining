@@ -1,24 +1,20 @@
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
 //플레이어의 깊이를 Slider로 표시한다. ZoneDetector의 Depth만 읽는다.
 public class DepthGauge : MonoBehaviour
 {
     [SerializeField] ZoneDetector zone;
     [SerializeField] Slider slider;        //깊이를 표시할 Slider
-    [SerializeField] TMP_Text label;       //선택: "3층 / 25칸" 같은 글자 (비워도 됨)
     [SerializeField] float moveSpeed = 2f; //게이지가 움직이는 속도 (초당 비율). 클수록 빠름
 
-    Floor floor;
     int totalRows;
     float current;
-    int lastDepth = int.MinValue;
 
     void Start()
     {
         if (zone == null) zone = FindAnyObjectByType<ZoneDetector>();
-        floor = FindAnyObjectByType<TileBreaker>().floor;
+        Floor floor = FindAnyObjectByType<TileBreaker>().Floor;
 
         foreach (FloorData data in floor.floorData)
         {
@@ -39,14 +35,5 @@ public class DepthGauge : MonoBehaviour
         float target = totalRows > 0 ? Mathf.Clamp01((zone.Depth + 1f) / totalRows) : 0f;
         current = Mathf.MoveTowards(current, target, moveSpeed * Time.deltaTime);
         slider.value = current;
-
-        //글자는 깊이가 바뀔 때만 갱신
-        if (label != null && zone.Depth != lastDepth)
-        {
-            lastDepth = zone.Depth;
-            label.text = zone.Depth >= 0
-                ? $"{floor.GetFloorIndex(zone.Depth) + 1}층 / {zone.Depth + 1}칸"
-                : "지상";
-        }
     }
 }

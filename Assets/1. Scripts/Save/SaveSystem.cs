@@ -13,8 +13,6 @@ public static class SaveSystem
     static string GetPath(bool debug) => Path.Combine(Application.persistentDataPath, debug ? DebugFileName : FileName);
     static string Label(bool debug) => debug ? "(디버그) " : "";
 
-    public static bool Exists(bool debug = false) => File.Exists(GetPath(debug));
-
     public static bool Save(PlayerData data, bool debug = false)
     {
         string path = GetPath(debug);

@@ -5,7 +5,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 
 - 엔진: Unity 6000.5.9f1 (URP 2D)
 - 입력: New Input System (`Assets/Settings/InputSystem_Actions.inputactions`, PlayerInput 이벤트 방식)
-- 씬: `Assets/0. Scenes/SampleScene.unity` 하나 (하루가 끝나면 이 씬을 다시 로드)
+- 씬: `Assets/0. Scenes/MainScene.unity` 하나 (하루가 끝나면 이 씬을 다시 로드)
 
 ## 기획 문서 (작업 전 관련 문서를 먼저 읽을 것)
 
@@ -28,7 +28,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 
 ## 폴더 규칙
 
-- 스크립트: `Assets/1. Scripts/<시스템>/` (Map, Mining, Lantern, UI, ScriptableObject, Save, Economy, Interaction). 매니저류는 `1. Scripts/` 바로 아래.
+- 스크립트: `Assets/1. Scripts/<시스템>/` (Map, Mining, UI, ScriptableObject, Save, Economy, Interaction). 매니저류는 `1. Scripts/` 바로 아래.
 - 데이터 에셋(ScriptableObject): `Assets/3. Prefabs/ScriptableObject/` (`TestFloors.asset`, `TestBlockCatalog.asset`)
 - 타일 에셋: `Assets/4. Materials/Floor/...`
 - 폴더/파일 이름은 Unity 에디터에서 사용자가 직접 바꾼다. (이름 변경 시 `.meta`가 함께 따라가야 한다)
@@ -38,12 +38,13 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - `GameManager`: 싱글톤 + DontDestroyOnLoad. 상태(Playing/Ending), `PlayerData` 보유(일차 `Day` 포함), 하루 종료 → 정산 → 암전 → Day+1 → 자동저장 → 씬 재로드. 임시 저장 키 F5/F9/F12.
 - `PlayerData` / `SaveSystem` / `ItemTable` (`Save/`): 세이브 대상 데이터, JSON 저장·불러오기(`persistentDataPath/save.json` = 마스터), 소모 아이템 ID·최대 보유량. 곡괭이 단계는 `PlayerData.pickaxeLevel`이 기준.
 - `DebugMode`: 체크박스를 켜면 플레이 중 인스펙터에서 PlayerData·랜턴 값을 실시간 조정. 켠 실행은 `GameManager.IsDebugSession`이 되어 저장이 `save_debug.json`으로만 간다 (마스터 보호).
-- `MineralPrices` / `Settlement` (`Economy/`) + `SettlementUI`: 광물 가격표, 정산 계산·반영, 정산 화면. 획득 광물은 `MiningController.OnBlockMined` → `GameManager` → `PlayerData.todayMinerals`.
-- `RandomMapGenerator`: Floor 에셋을 읽어 Tilemap에 `SetTile`로 맵 생성. 오브젝트 위치가 맵 좌상단 기준점(`TopCellY`).
+- `Settlement` (`Economy/`) + `SettlementUI`: 정산 계산·반영(가격은 `BlockCatalog`에서 읽음, `GameManager`가 카탈로그를 넘겨줌), 정산 화면. 획득 광물은 `MiningController.OnBlockMined` → `GameManager` → `PlayerData.todayMinerals`.
+- `RandomMapGenerator`: Floor 에셋을 읽어 Tilemap에 `SetTile`로 맵 생성. 오브젝트 위치(`WorldToCell`)가 맵 좌상단 기준점이며, 맵 범위(`TopCellY`/`BottomCellY`/`LeftCellX`/`RightCellX`)는 Awake에서 계산된다.
 - `ZoneDetector`: 플레이어 깊이(Depth) 계산, 귀환 가능 구역 판정. 광산 입장 상태(`InMine`)는 `CaveEntrance`가 `SetInMine`으로 설정한다.
-- `LanternManager` / `LanternUI`: `InMine`일 때만 시간 감소, 0이 되면 `GameManager.EndDay`.
-- `TileBreaker`(조준) → `MiningController`(누르고 있는 시간 계산, 파괴) → `BlockBreakEffect`(균열 애니메이션).
-- `BlockCatalog`(SO): 타일→블록 종류 매핑 + 곡괭이 단계별 채굴 시간표.
+- `LanternManager` (`UI/`): `InMine`일 때만 시간 감소, 0이 되면 `GameManager.EndDay`. 랜턴 칸 UI 생성·갱신도 함께 담당.
+- `TileBreaker`(조준 + 채굴 입력 `Player/Aim`·`Player/Mine`) → `MiningController`(누르고 있는 시간 계산, 파괴) → `BlockBreakEffect`(균열 애니메이션). 맵 참조(타일맵, Floor)는 `TileBreaker`의 읽기 전용 프로퍼티로 다른 스크립트에 제공한다.
+- `BlockCatalog`(SO): 타일→블록 종류 매핑 + 곡괭이 단계별 채굴 시간표 + 광물 기본 가격표 + 화면 표시용 한글 이름(`GetDisplayName`). 값은 인스펙터에서 직접 관리한다 (코드에 기본값 채우기 기능을 두지 않는다).
+- 입력은 모두 PlayerInput 이벤트로 받는다. `Mouse.current`/`Keyboard.current` 직접 읽기는 쓰지 않는다 (예외: GameManager의 임시 디버그 키 F5/F9/F12).
 - `PlayerInteractor` + `Interactable` (`Interaction/`): E키로 주변 트리거 영역을 찾아 실행. `CaveEntrance`(지상↔광산 이동), `Bed`(일차 종료).
 - `PlayerManager`: 좌우 이동, 벽타기(Shift), 앞/뒷모습 모델 전환과 Animator 파라미터 전달. 일차 종료 연출 중에는 입력이 멈춘다.
 - 시스템 간 연결은 `event Action` + `FindAnyObjectByType`로 느슨하게 연결되어 있다. 이 방식을 따를 것.

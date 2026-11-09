@@ -67,5 +67,5 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "Mole_Game.slnx"
+    "dotnet.defaultSolution": "Mogu_is_mining.slnx"
 }

@@ -18,14 +18,14 @@ public class BlockBreakEffect : MonoBehaviour
     void Start()
     {
         mining = FindAnyObjectByType<MiningController>();
-        frontTilemap = FindAnyObjectByType<TileBreaker>().frontTilemap;
+        frontTilemap = FindAnyObjectByType<TileBreaker>().FrontTilemap;
 
         effect = Instantiate(effectPrefab);
         effect.SetActive(false);
         animator = effect.GetComponentInChildren<Animator>(true);
         if (animator == null)
         {
-            Debug.LogError("[BlockBreakEffect] 프리팹에서 Animator를 찾지 못했습니다.");
+            Debug.LogError("[채굴 연출] 프리팹에서 Animator를 찾지 못했습니다.");
             enabled = false;
             return;
         }

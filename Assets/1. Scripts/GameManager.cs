@@ -24,6 +24,7 @@ public class GameManager : MonoBehaviour
     public bool IsDebugSession { get; private set; }
 
     [SerializeField] float blackoutSeconds = 1f; //암전 시간
+    [SerializeField] BlockCatalog blockCatalog;   //정산 시 광물 가격표를 읽는다 (TestBlockCatalog 에셋)
     [SerializeField] bool debugSaveKeys = true;  //임시 테스트 키: F5 저장 / F9 불러오기 / F12 초기화 (나중에 설정키로 대체)
 
     private void Awake()
@@ -50,11 +51,6 @@ public class GameManager : MonoBehaviour
         if (Instance == this) SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
-    private void Start()
-    {
-        if (Instance == this) Debug.Log($"[{Day}일차 시작]");
-    }
-
     //일차 종료. 랜턴이 모두 떨어졌을 때와 침대에서 잠들 때 호출된다.
     public void EndDay(Zone zoneAtEnd)
     {
@@ -69,7 +65,7 @@ public class GameManager : MonoBehaviour
         Debug.Log($"[{Day}일차 종료] 종료 시점 상태: {result}");
 
         //정산 (밤 흐름: 정산 → 잠자기). 정산 화면이 씬에 없으면 화면 없이 바로 처리한다.
-        SettlementReport report = Settlement.Calculate(Data);
+        SettlementReport report = Settlement.Calculate(Data, blockCatalog);
         SettlementUI settlementUI = FindAnyObjectByType<SettlementUI>(FindObjectsInactive.Include);
         if (settlementUI != null) yield return settlementUI.Show(report, Data.money);
         Settlement.Apply(Data, report);
@@ -80,7 +76,7 @@ public class GameManager : MonoBehaviour
         else yield return new WaitForSecondsRealtime(blackoutSeconds);
 
         Data.day++;
-        SaveSystem.Save(Data, IsDebugSession); //취침 시 자동저장 (현재는 일차 종료 시점에 저장)
+        SaveSystem.Save(Data, IsDebugSession); //일차 종료 시 자동저장 (침대 취침, 랜턴 소진 모두)
         ReloadScene();
     }
 
@@ -122,7 +118,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    //획득 광물 집계: 씬이 (다시) 로드될 때마다 새 MiningController에 연결한다.
+    //획득 광물 집계 (MiningController.OnBlockMined 구독)
     void OnBlockMined(Vector3Int cell, BlockType type)
     {
         if (type == BlockType.Soil) return; //흙은 집계 제외
@@ -130,12 +126,14 @@ public class GameManager : MonoBehaviour
         Debug.Log($"[획득] {type} +1 (오늘 {Data.GetMineralCount(type)}개)");
     }
 
+    //씬이 로드될 때마다 호출된다. Awake에서 구독하므로 게임 첫 씬에서도 Start보다 먼저 한 번 호출된다.
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        //새 씬의 MiningController에 연결한다. 이전 씬의 MiningController는 파괴되어 구독이 함께 사라진다
         MiningController mining = FindAnyObjectByType<MiningController>();
-        if (mining != null) mining.OnBlockMined += OnBlockMined; //이전 씬의 MiningController는 파괴되어 구독이 함께 사라진다
+        if (mining != null) mining.OnBlockMined += OnBlockMined;
 
         State = GameState.Playing;
-        if (Day > 1) Debug.Log($"[{Day}일차 시작]");
+        Debug.Log($"[{Day}일차 시작]");
     }
 }

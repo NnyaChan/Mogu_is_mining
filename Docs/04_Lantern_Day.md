@@ -1,6 +1,6 @@
 # 04. 랜턴 & 하루
 
-## 랜턴 = 하루의 시간 ✅ 구현됨 (`LanternManager`, `LanternUI`)
+## 랜턴 = 하루의 시간 ✅ 구현됨 (`LanternManager`, 칸 UI 포함)
 
 - 랜턴 배터리 10칸, **동굴로 광산에 입장한 뒤(`ZoneDetector.InMine`) 10초에 1칸** 감소 → 하루 최대 100초
   - `dayDuration = 100`, `segments = 10`

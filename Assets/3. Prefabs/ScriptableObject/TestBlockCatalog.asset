@@ -12,7 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ec4a13345ba1fdf4a8922813df146761, type: 3}
   m_Name: TestBlockCatalog
   m_EditorClassIdentifier: Assembly-CSharp::BlockCatalog
-  floorSource: {fileID: 11400000, guid: 6b730e18911070e409cf2fdf112fa8ba, type: 2}
   tiles:
   - tile: {fileID: 11400000, guid: 00b80df32f71bca4da3c2d74e7efc6a5, type: 2}
     type: 0
@@ -166,3 +165,4 @@ MonoBehaviour:
   - 0.1
   - 0.1
   - 0.1
+  mineralPrices: 010000000200000004000000070000000a0000000f00000014000000190000003200000064000000

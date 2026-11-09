@@ -1,4 +1,3 @@
-using System;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -9,6 +8,7 @@ public enum Zone
     Underground  //지하 판정 (귀환 불가 깊이)
 }
 
+//플레이어 깊이(Depth)와 지상/지하 판정, 광산 입장 상태(InMine)를 관리한다.
 public class ZoneDetector : MonoBehaviour
 {
     [SerializeField] Transform player;
@@ -25,9 +25,6 @@ public class ZoneDetector : MonoBehaviour
 
     //종료 시 판정용. 최상단 returnableRows줄 이내 또는 맵 밖이면 지상
     public Zone Zone => (Depth < returnableRows) ? Zone.Surface : Zone.Underground;
-
-    public event Action<bool> OnInMineChanged;
-    public event Action<Zone> OnZoneChanged;
 
     Zone lastZone = Zone.Surface;
 
@@ -51,7 +48,6 @@ public class ZoneDetector : MonoBehaviour
         {
             lastZone = Zone;
             Debug.Log($"[구역] 판정 변경: {(Zone == Zone.Surface ? "지상(귀환 가능)" : "지하(귀환 불가)")}");
-            OnZoneChanged?.Invoke(Zone);
         }
     }
 
@@ -61,6 +57,5 @@ public class ZoneDetector : MonoBehaviour
         if (InMine == value) return;
         InMine = value;
         Debug.Log(InMine ? "[구역] 광산 진입 (랜턴 소모 시작)" : "[구역] 광산 밖으로 나옴 (랜턴 정지)");
-        OnInMineChanged?.Invoke(InMine);
     }
 }
