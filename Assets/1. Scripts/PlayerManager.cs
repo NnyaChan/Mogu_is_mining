@@ -96,6 +96,7 @@ public class PlayerManager : MonoBehaviour
     void OnMiningStarted(Vector3Int cell, float time)
     {
         if (time <= 0f) return;
+        FaceCell(cell); //애니메이션을 재생하기 전에 채굴 방향으로 먼저 돌린다 (첫 프레임부터 올바른 방향으로)
         if (isClimb) PlayMine(backAnimator, backModel, BackMineStateHash, backMineClipLength, time);
         else PlayMine(frontAnimator, frontModel, FrontMineStateHash, frontMineClipLength, time);
     }
@@ -205,19 +206,25 @@ public class PlayerManager : MonoBehaviour
     }
 
     //바라보는 방향을 정한다.
-    //벽타기 중 채굴하고 있으면 채굴 중인 칸 쪽을 본다 (바로 위/아래 칸이면 방향 유지).
+    //채굴 중이면(지상·벽타기 모두) 채굴 중인 칸 쪽을 본다 (바로 위/아래 칸이면 방향 유지). 걷는 중이어도 채굴 방향이 우선.
     //그 외에는 좌우 입력 방향을 본다. 채굴이 끝나면 다시 입력 방향으로 돌아온다.
     void UpdateFacing()
     {
-        if (isClimb && mining != null && mining.IsMining)
+        if (mining != null && mining.IsMining)
         {
-            int dx = mining.LockedCell.x - frontTilemap.WorldToCell(this.transform.position).x;
-            if (dx != 0) SetFacing(dx > 0);
+            FaceCell(mining.LockedCell);
         }
         else if (inputVec.x != 0)
         {
             SetFacing(inputVec.x > 0);
         }
+    }
+
+    //해당 칸이 플레이어 칸의 왼쪽/오른쪽이면 그쪽을 본다. 같은 열(바로 위/아래)이면 방향 유지.
+    void FaceCell(Vector3Int cell)
+    {
+        int dx = cell.x - frontTilemap.WorldToCell(this.transform.position).x;
+        if (dx != 0) SetFacing(dx > 0);
     }
 
     //right: true면 오른쪽, false면 왼쪽을 보게 한다. (isFliped == true가 오른쪽)
