@@ -53,6 +53,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 ## Unity 작업 방식
 
 - Claude는 Unity 에디터를 직접 실행하거나 볼 수 없다. 스크립트 수정 후 사용자가 Unity로 돌아가 컴파일/플레이 테스트한다.
+- **Unity 파일은 읽기만 한다.** 씬(`.unity`), 프리팹(`.prefab`), 에셋(`.asset`, ScriptableObject 포함), `.meta`, `ProjectSettings/`, `Packages/` 등 Unity가 관리하는 파일은 내용 확인용으로만 읽고 절대 수정·생성·삭제하지 않는다 (sed, 스크립트 등 간접 수정도 금지). Claude가 바꾸는 것은 `.cs` 스크립트와 문서(`.md`)뿐이다. 씬 배치·컴포넌트 추가·인스펙터 연결이 필요하면 사용자에게 할 일을 안내한다.
 - 컴파일 에러나 런타임 로그 확인이 필요하면 Editor.log를 읽을 것:
   - Windows: `%LOCALAPPDATA%\Unity\Editor\Editor.log`
 - 새 스크립트는 `Assets/` 아래에 만들어도 된다 (`.meta`는 Unity가 자동 생성). 단, 기존 파일의 **이름 변경·이동은 하지 말 것** (`.meta`가 따로 놀아 참조가 깨진다). 필요하면 사용자에게 Unity에서 하도록 안내.
@@ -64,5 +65,5 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - 주석은 한국어. 클래스/메서드/프로퍼티 PascalCase, 필드 camelCase, 인스펙터 노출은 `[SerializeField]` private 우선.
 - 맵 타일은 반드시 Tilemap `SetTile`로 처리. 블록을 개별 프리팹으로 만들지 말 것.
 - 디버그 로그는 `[시스템명] 내용` 형식 (예: `[랜턴] 남은 칸: 3/10`).
-- `.meta`, `.unity`, `.prefab`, `.asset` 파일은 직접 편집하지 말 것. 씬/인스펙터 연결이 필요하면 사용자에게 할 일을 안내할 것.
+- `.meta`, `.unity`, `.prefab`, `.asset` 파일은 읽기만 하고 편집하지 말 것 (→ "Unity 작업 방식"의 읽기 전용 규칙).
 - `BlockType` enum 순서는 채굴 시간표의 열 순서이므로 바꾸지 말 것.
