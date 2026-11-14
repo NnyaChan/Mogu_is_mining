@@ -26,6 +26,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] float blackoutSeconds = 1f; //암전 시간
     [SerializeField] BlockCatalog blockCatalog;   //정산 시 광물 가격표를 읽는다 (TestBlockCatalog 에셋)
     [SerializeField] bool debugSaveKeys = true;  //임시 테스트 키: F5 저장 / F9 불러오기 / F12 초기화 (나중에 설정키로 대체)
+    [SerializeField] string titleSceneName = "StartScene"; //시작 화면 씬 이름 (ReturnToTitle)
 
     private void Awake()
     {
@@ -100,6 +101,16 @@ public class GameManager : MonoBehaviour
         if (IsDebugSession) return;
         IsDebugSession = true;
         Debug.Log("[디버그] 디버그 세션 시작: 이번 실행이 끝날 때까지 저장은 save_debug.json에만 됩니다. 지금 슬롯의 세이브 파일은 변경되지 않습니다.");
+    }
+
+    //저장하지 않고 시작 화면으로 돌아간다. (IdleReturnToTitle: 방치 시)
+    //GameManager는 씬이 바뀌어도 남으므로, 정산/암전 중이면 일차 종료 코루틴을 멈춰야 한다.
+    //멈추지 않으면 정산 화면이 사라진 뒤에도 확인을 영원히 기다리거나, 암전이 끝난 뒤 저장 + 씬 재로드가 일어난다.
+    public void ReturnToTitle()
+    {
+        StopAllCoroutines();
+        ReloadCurrentSlot(); //메모리에 쌓인 오늘 광물 등을 버리고 마지막 저장 상태로 되돌린다
+        SceneManager.LoadScene(titleSceneName);
     }
 
     void ReloadScene()
