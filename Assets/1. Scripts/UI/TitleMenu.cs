@@ -7,6 +7,7 @@ using UnityEngine.UI;
 public class TitleMenu : MonoBehaviour
 {
     [SerializeField] SaveSlotList slotList;            //불러오기 화면 (Save tab)
+    [SerializeField] SaveNamePopup namePopup;          //새로하기 시 세이브 이름 입력 창 (Save Name Input Field)
     [SerializeField] Button continueButton;            //선택: 연결하면 세이브가 없을 때 이어하기 버튼을 누를 수 없게 한다
     [SerializeField] string gameSceneName = "MainScene"; //게임 씬 이름 (Build Profiles의 씬 목록에 있어야 한다)
 
@@ -21,6 +22,8 @@ public class TitleMenu : MonoBehaviour
         }
         else Debug.LogWarning("[시작 화면] 불러오기 화면(SaveSlotList)이 연결되지 않았습니다.");
 
+        if (namePopup != null) namePopup.Close(); //이름 입력 창은 새로하기를 누를 때만 연다
+
         if (continueButton != null) continueButton.interactable = SaveSystem.GetSlots().Count > 0;
     }
 
@@ -33,14 +36,28 @@ public class TitleMenu : MonoBehaviour
     public void OnContinue()
     {
         if (starting || slotList == null) return;
+        if (namePopup != null) namePopup.Close();
         slotList.Open();
     }
 
-    //새로하기: 새 슬롯(파일N)을 만들어 1일차부터 시작한다
+    //새로하기: 이름 입력 창을 띄우고, 확인하면 그 이름으로 새 슬롯을 만들어 1일차부터 시작한다.
+    //입력 창이 연결되지 않았으면 기본 이름(파일N)으로 바로 시작한다.
     public void OnNewGame()
     {
         if (starting) return;
-        SaveSystem.CreateSlot();
+        if (namePopup == null)
+        {
+            CreateSlotAndStart("");
+            return;
+        }
+        if (slotList != null) slotList.Close();
+        namePopup.Open(CreateSlotAndStart);
+    }
+
+    void CreateSlotAndStart(string saveName)
+    {
+        if (starting) return;
+        SaveSystem.CreateSlot(saveName); //이름 정리(공백 제거, 비면 기본 이름)는 SaveSystem이 한다
         StartGame();
     }
 
