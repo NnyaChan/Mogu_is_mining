@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: adf02cff4b64f374aa1c77ee1976cd3b
+guid: 4d0b9384a2f0b82428d2dab4ab960593
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -676628513636133388
-    second: Glow_0
+      213: -161435587663120217
+    second: StartScene (1)_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Glow_0
+      name: StartScene (1)_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 300
-        height: 300
+        width: 1920
+        height: 1080
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 4f551d7a3f12c96f0800000000000000
-      internalID: -676628513636133388
+      spriteID: 7a8bb37303772cdf0800000000000000
+      internalID: -161435587663120217
       vertices: []
       indices: 
       edges: []
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Glow_0: -676628513636133388
+      StartScene (1)_0: -161435587663120217
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
