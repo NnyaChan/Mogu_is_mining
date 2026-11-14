@@ -62,6 +62,12 @@ public class MiningController : MonoBehaviour
                 //조준 칸이 바뀌면(마우스 이동/플레이어 이동) 진행도를 리셋하고, 아래에서 새 칸으로 다시 시작한다.
                 Cancel("조준 칸이 바뀜");
             }
+            else if (!breaker.TargetReachable)
+            {
+                //만약의 경우 대비: 채굴 도중 손이 닿지 않는 상태가 되면 취소
+                Cancel("대상 블록에 손이 닿지 않음");
+                return;
+            }
             else
             {
                 elapsed += Time.deltaTime;
@@ -81,11 +87,13 @@ public class MiningController : MonoBehaviour
     void TryBegin(Vector3Int cell)
     {
         if (hasRejected && cell == rejectedCell) return; //같은 칸의 거절 로그가 매 프레임 찍히는 것을 방지
+        hasRejected = false; //다른 칸을 노리면 거절 기록을 지운다 (돌아왔을 때 다시 판정하도록)
 
         TileBase tile = frontTilemap.GetTile(cell);
         if (tile == null) return; //빈 칸은 조용히 무시
 
         if (!InRange(cell)) { Reject(cell, "채굴 범위 밖"); return; }
+        if (!breaker.TargetReachable) { Reject(cell, "대각선이 양옆 블록에 막혀 손이 닿지 않음"); return; }
 
         if (!catalog.TryGetBlockType(tile, out BlockType type))
         {
@@ -149,6 +157,18 @@ public class MiningController : MonoBehaviour
         frontTilemap.SetTile(cell, null);
         OnBlockBroken?.Invoke(cell);
         if (known) OnBlockMined?.Invoke(cell, type);
+    }
+
+    //지금 조준 중인 칸(TileBreaker.TargetCell)을 캘 수 있는가. 포인터 색 표시용 (로그 없음)
+    //TryBegin의 거절 조건과 같은 기준: 빈 칸 / 범위 밖 / 막힌 대각선 / 카탈로그 미등록 / 곡괭이 단계 부족이면 false
+    public bool CanMineTarget()
+    {
+        Vector3Int cell = breaker.TargetCell;
+        TileBase tile = frontTilemap.GetTile(cell);
+        if (tile == null || !InRange(cell) || !breaker.TargetReachable) return false;
+        if (!catalog.TryGetBlockType(tile, out BlockType type)) return false;
+        int floorIndex = floor.GetFloorIndex(generator.TopCellY - cell.y);
+        return catalog.GetMiningTime(ToolLevel, type, floorIndex) >= 0f;
     }
 
     bool InRange(Vector3Int cell)

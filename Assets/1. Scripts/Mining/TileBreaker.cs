@@ -23,6 +23,7 @@ public class TileBreaker : MonoBehaviour
     int minePressedFrame = -1; //Mine 액션을 누른 프레임 (누른 순간 판정용)
 
     ZoneDetector zone; //광산 입장 상태 확인용 (포인터 표시 조건)
+    MiningController miner; //포인터 색 판정용 (캘 수 있는 블록인가)
 
     //다른 스크립트가 읽는 참조 (읽기 전용)
     public GameObject Player => player;
@@ -31,6 +32,8 @@ public class TileBreaker : MonoBehaviour
     public Floor Floor => floor;
 
     public Vector3Int TargetCell => targetCell; //MiningController가 읽는 타겟 셀
+    public int DirectionIndex => directionIndex; //0=위, 시계방향. 홀수 = 대각선
+    public bool TargetReachable { get; private set; } //타겟 셀에 손이 닿는가 (대각선이 양옆 블록에 막히면 false)
     public bool IsMinePressed => minePressed; //채굴 버튼을 누르고 있는가
     public bool MinePressedThisFrame => minePressed && minePressedFrame == Time.frameCount; //이번 프레임에 막 눌렀는가
 
@@ -50,6 +53,7 @@ public class TileBreaker : MonoBehaviour
     void Awake()
     {
         zone = FindAnyObjectByType<ZoneDetector>();
+        miner = FindAnyObjectByType<MiningController>();
     }
 
     void Update()
@@ -66,11 +70,29 @@ public class TileBreaker : MonoBehaviour
         if (angle < 0) { angle += 360f; } //-180~180이 아닌 360도 기준으로 변경
         directionIndex = Mathf.RoundToInt(angle / 45f) % 8; // 0이 위쪽방향, 그로부터 차례대로 시계방향으로.
 
-        targetCell = frontTilemap.WorldToCell(player.transform.position) + Directions[directionIndex];
+        Vector3Int playerCell = frontTilemap.WorldToCell(player.transform.position);
+        targetCell = playerCell + Directions[directionIndex];
+        TargetReachable = IsReachable(playerCell, directionIndex);
 
         //현 시점에서는 단순히 타일의 유무로 표기되어있으나 추후 필요에 따라 태그로 변경이 필요.
         pointer.rectTransform.position = Camera.main.WorldToScreenPoint(frontTilemap.GetCellCenterWorld(targetCell));
-        pointer.color = (frontTilemap.GetTile(targetCell) != null) ? new Color(0, 0, 1f, 1f) : new Color(1f, 0, 0, 1f);
+        //파란색: 캘 수 있는 블록 / 빨간색: 빈 칸, 막힌 대각선, 곡괭이 단계 부족 등 채굴 불가
+        //판정은 MiningController.CanMineTarget()에 맡긴다 (채굴 시작 조건과 같은 기준)
+        bool canTarget = (miner != null)
+            ? miner.CanMineTarget()
+            : frontTilemap.GetTile(targetCell) != null && TargetReachable;
+        pointer.color = canTarget ? new Color(0, 0, 1f, 1f) : new Color(1f, 0, 0, 1f);
+    }
+
+    //상하좌우(짝수 인덱스)는 항상 닿는다.
+    //대각선(홀수 인덱스)은 바로 앞/뒤 인덱스의 직선 칸(예: 오른쪽 위 → 위, 오른쪽) 중 하나라도 비어 있어야 닿는다.
+    //둘 다 막혀 있으면 대각선 블록의 뒤쪽이 뚫려 있어도 플레이어 쪽에서 손이 들어갈 틈이 없으므로 채굴 불가.
+    bool IsReachable(Vector3Int playerCell, int index)
+    {
+        if (index % 2 == 0) return true;
+        Vector3Int prev = playerCell + Directions[(index + 7) % 8];
+        Vector3Int next = playerCell + Directions[(index + 1) % 8];
+        return frontTilemap.GetTile(prev) == null || frontTilemap.GetTile(next) == null;
     }
 
     //PlayerInput 이벤트: Player/Aim (마우스 스크린 좌표)
