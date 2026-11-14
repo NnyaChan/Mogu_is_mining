@@ -20,7 +20,7 @@ public class GameManager : MonoBehaviour
     public int Day => Data.day;
 
     //디버그 세션: DebugMode를 한 번이라도 켜면 이번 실행이 끝날 때까지 true.
-    //이 동안의 저장/불러오기/초기화는 전부 save_debug.json에서만 일어나고, 마스터 세이브(save.json)는 변경되지 않는다.
+    //이 동안의 저장/불러오기/초기화는 전부 save_debug.json에서만 일어나고, 지금 슬롯의 세이브 파일은 변경되지 않는다.
     public bool IsDebugSession { get; private set; }
 
     [SerializeField] float blackoutSeconds = 1f; //암전 시간
@@ -36,7 +36,13 @@ public class GameManager : MonoBehaviour
             Instance = this;
             DontDestroyOnLoad(gameObject);
             SceneManager.sceneLoaded += OnSceneLoaded;
-            Data = SaveSystem.Load() ?? new PlayerData(); //세이브가 없으면 새 게임 (1일차, 0G, 곡괭이 Lv1)
+            //시작 화면을 거치지 않고 게임 씬을 바로 실행하면(에디터 테스트) 가장 최근 슬롯을 쓴다. 슬롯이 없으면 새 슬롯 번호.
+            if (SaveSystem.CurrentSlot <= 0)
+            {
+                int latest = SaveSystem.GetLatestSlotId();
+                SaveSystem.CurrentSlot = latest > 0 ? latest : SaveSystem.NextSlotId();
+            }
+            ReloadCurrentSlot();
         }
         // 인스턴스가 이미 할당돼있다면(2개 이상이라면) 파괴합니다.
         // (씬을 다시 불러오면 씬 안에 있는 GameManager가 여기로 들어와 파괴됩니다. 정상입니다.)
@@ -80,12 +86,20 @@ public class GameManager : MonoBehaviour
         ReloadScene();
     }
 
+    //SaveSystem.CurrentSlot의 세이브를 불러온다. 세이브가 없으면 새 게임 (1일차, 0G, 곡괭이 Lv1).
+    //시작 화면에서 슬롯을 고른 뒤, GameManager가 이미 있으면 이것으로 데이터를 바꿔 끼운다.
+    public void ReloadCurrentSlot()
+    {
+        Data = SaveSystem.Load() ?? new PlayerData();
+        Debug.Log($"[세이브] 플레이 슬롯: {SaveSystem.GetDisplayName(SaveSystem.CurrentSlot, Data.saveName)}");
+    }
+
     //DebugMode가 켜질 때 호출된다. 지금 메모리에 있는 데이터(마스터에서 불러온 값)를 이어서 쓰되, 이후 저장은 디버그 파일로만 간다.
     public void BeginDebugSession()
     {
         if (IsDebugSession) return;
         IsDebugSession = true;
-        Debug.Log("[디버그] 디버그 세션 시작: 이번 실행이 끝날 때까지 저장은 save_debug.json에만 됩니다. 마스터 세이브(save.json)는 변경되지 않습니다.");
+        Debug.Log("[디버그] 디버그 세션 시작: 이번 실행이 끝날 때까지 저장은 save_debug.json에만 됩니다. 지금 슬롯의 세이브 파일은 변경되지 않습니다.");
     }
 
     void ReloadScene()
@@ -104,7 +118,7 @@ public class GameManager : MonoBehaviour
         }
         else if (Keyboard.current.f9Key.wasPressedThisFrame)
         {
-            //디버그 세션에서 디버그 파일이 아직 없으면 마스터 세이브에서 시작한다 (읽기만 함)
+            //디버그 세션에서 디버그 파일이 아직 없으면 지금 슬롯의 세이브에서 시작한다 (읽기만 함)
             Data = SaveSystem.Load(IsDebugSession)
                 ?? (IsDebugSession ? SaveSystem.Load() : null)
                 ?? new PlayerData();
@@ -113,7 +127,7 @@ public class GameManager : MonoBehaviour
         else if (Keyboard.current.f12Key.wasPressedThisFrame)
         {
             SaveSystem.Delete(IsDebugSession); //디버그 세션이면 디버그 파일만 지운다
-            Data = new PlayerData();
+            Data = new PlayerData { saveName = Data.saveName }; //슬롯 이름은 유지
             ReloadScene();
         }
     }

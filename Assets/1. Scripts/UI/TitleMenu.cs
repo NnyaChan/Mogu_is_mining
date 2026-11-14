@@ -1,0 +1,74 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+//시작 화면(StartScene) 버튼. 이어하기 = 불러오기 화면 열기, 새로하기 = 새 슬롯 만들고 시작, 종료 = 게임 종료.
+//각 버튼의 On Click에 OnContinue / OnNewGame / OnQuit을 연결한다.
+public class TitleMenu : MonoBehaviour
+{
+    [SerializeField] SaveSlotList slotList;            //불러오기 화면 (Save tab)
+    [SerializeField] Button continueButton;            //선택: 연결하면 세이브가 없을 때 이어하기 버튼을 누를 수 없게 한다
+    [SerializeField] string gameSceneName = "MainScene"; //게임 씬 이름 (Build Profiles의 씬 목록에 있어야 한다)
+
+    bool starting; //씬을 불러오는 중 (버튼 연타 방지)
+
+    void Start()
+    {
+        if (slotList != null)
+        {
+            slotList.OnSlotSelected += OnSlotSelected;
+            slotList.Close();
+        }
+        else Debug.LogWarning("[시작 화면] 불러오기 화면(SaveSlotList)이 연결되지 않았습니다.");
+
+        if (continueButton != null) continueButton.interactable = SaveSystem.GetSlots().Count > 0;
+    }
+
+    void OnDestroy()
+    {
+        if (slotList != null) slotList.OnSlotSelected -= OnSlotSelected;
+    }
+
+    //이어하기: 저장된 슬롯 목록을 연다
+    public void OnContinue()
+    {
+        if (starting || slotList == null) return;
+        slotList.Open();
+    }
+
+    //새로하기: 새 슬롯(파일N)을 만들어 1일차부터 시작한다
+    public void OnNewGame()
+    {
+        if (starting) return;
+        SaveSystem.CreateSlot();
+        StartGame();
+    }
+
+    public void OnQuit()
+    {
+        Debug.Log("[시작 화면] 게임 종료");
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    void OnSlotSelected(int slotId)
+    {
+        if (starting) return;
+        SaveSystem.CurrentSlot = slotId;
+        StartGame();
+    }
+
+    void StartGame()
+    {
+        starting = true;
+        //게임 씬에서 돌아온 경우 GameManager가 남아 있으므로 고른 슬롯의 데이터로 바꿔 끼운다.
+        //처음 시작이면 게임 씬의 GameManager가 Awake에서 CurrentSlot을 불러온다.
+        if (GameManager.Instance != null) GameManager.Instance.ReloadCurrentSlot();
+
+        Debug.Log($"[시작 화면] 슬롯 {SaveSystem.CurrentSlot}로 게임 시작");
+        SceneManager.LoadScene(gameSceneName);
+    }
+}

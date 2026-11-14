@@ -3,7 +3,7 @@ using UnityEngine;
 //디버그 모드: 체크박스를 켜면 플레이 중 인스펙터에서 일부 데이터를 실시간으로 조정할 수 있다.
 //동작 방식: 매 프레임 실제 값을 인스펙터에 표시하고, 사용자가 인스펙터 값을 바꾸면 그 값을 실제 데이터에 반영한다.
 //씬 오브젝트이므로 하루가 끝나 씬이 다시 로드되면 체크박스는 씬에 저장된 값으로 돌아간다.
-//한 번이라도 켜면 GameManager가 디버그 세션이 되어, 이번 실행 동안의 저장은 save_debug.json에만 된다. (마스터 save.json 보호)
+//한 번이라도 켜면 GameManager가 디버그 세션이 되어, 이번 실행 동안의 저장은 save_debug.json에만 된다. (지금 슬롯의 세이브 파일 보호)
 public class DebugMode : MonoBehaviour
 {
     [SerializeField] bool debugMode = false; //켜면 아래 값들을 플레이 중에 조정할 수 있다
@@ -40,7 +40,7 @@ public class DebugMode : MonoBehaviour
             return;
         }
 
-        //켜는 순간부터 이번 실행의 저장은 디버그 파일로만 간다 (마스터 세이브 보호)
+        //켜는 순간부터 이번 실행의 저장은 디버그 파일로만 간다 (지금 슬롯의 세이브 파일 보호)
         if (GameManager.Instance != null) GameManager.Instance.BeginDebugSession();
 
         if (synced) ApplyChanges();

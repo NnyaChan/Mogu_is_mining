@@ -24,6 +24,10 @@ public class PlayerData
     public int pickaxeLevel = 1;  //1~6, 기본 곡괭이(Lv1)는 증정
     public int clawLevel = 0;     //0 = 없음, 1~3 = 클로 +1~+3
 
+    //세이브 슬롯 정보 (불러오기 화면 표시용)
+    public string saveName = "";  //사용자가 정한 파일 이름. 비어 있으면 "파일{슬롯 번호}"로 표시
+    public long savedAtTicks = 0; //마지막 저장 시각 (현실 시간, DateTime.Ticks). 저장할 때 SaveSystem이 기록한다
+
     public List<ItemStack> items = new List<ItemStack>();         //소모 아이템 보유량 (0개는 저장 안 함)
     public List<ItemStack> pendingOrders = new List<ItemStack>(); //배송 대기 주문 (다음 날 아침 도착)
 
@@ -85,6 +89,9 @@ public class PlayerData
         day = Mathf.Max(1, day);
         pickaxeLevel = Mathf.Clamp(pickaxeLevel, 1, BlockCatalog.ToolLevelCount);
         clawLevel = Mathf.Clamp(clawLevel, 0, MaxClawLevel);
+
+        if (saveName == null) saveName = "";
+        if (savedAtTicks < 0 || savedAtTicks > DateTime.MaxValue.Ticks) savedAtTicks = 0; //깨진 값이면 "기록 없음"으로
 
         if (items == null) items = new List<ItemStack>();
         items.RemoveAll(s => s == null || !ItemTable.TryGetMax(s.id, out _) || s.count <= 0);
