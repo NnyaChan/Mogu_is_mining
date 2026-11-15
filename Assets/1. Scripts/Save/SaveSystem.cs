@@ -15,7 +15,9 @@ public class SaveSlotInfo
 }
 
 //PlayerData를 슬롯별 JSON 파일로 저장/불러오기한다. (persistentDataPath/saves/slot_{번호}.json)
-//지금 플레이 중인 슬롯은 CurrentSlot이고, 저장/불러오기/삭제는 이 슬롯을 대상으로 한다.
+//지금 플레이 중인 슬롯은 CurrentSlot이고, Save/Load는 이 슬롯을 대상으로 한다.
+//DeleteSlot은 불러오기 화면용으로, 번호를 받아 아무 슬롯이나 지운다.
+//파일 이름은 새로하기(CreateSlot) 때만 정하고 나중에 바꾸지 않는다.
 //임시 파일에 먼저 쓴 뒤 교체하므로, 쓰는 도중에 꺼져도 기존 세이브가 깨지지 않는다.
 //debug = true면 디버그 전용 파일(save_debug.json)을 쓴다. 슬롯 파일은 건드리지 않는다.
 public static class SaveSystem
@@ -41,7 +43,7 @@ public static class SaveSystem
         return string.IsNullOrWhiteSpace(name) ? $"{DefaultNamePrefix}{slot}" : name;
     }
 
-    // ───────── 지금 슬롯 저장/불러오기/삭제 ─────────
+    // ───────── 지금 슬롯 저장/불러오기 ─────────
 
     //저장할 때 현실 시간을 함께 기록한다.
     public static bool Save(PlayerData data, bool debug = false)
@@ -75,22 +77,6 @@ public static class SaveSystem
             Debug.Log($"[세이브] {Label(debug)}불러오기 완료: {data.day}일차 / {data.money}G / 곡괭이 Lv{data.pickaxeLevel} / 클로 +{data.clawLevel}");
         }
         return data;
-    }
-
-    public static void Delete(bool debug = false)
-    {
-        if (!debug && CurrentSlot <= 0) return;
-
-        string path = debug ? DebugPath : SlotPath(CurrentSlot);
-        try
-        {
-            if (File.Exists(path)) File.Delete(path);
-            Debug.Log($"[세이브] {Label(debug)}세이브 파일 삭제");
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"[세이브] {Label(debug)}삭제 실패: {e.Message}");
-        }
     }
 
     // ───────── 슬롯 관리 (불러오기 화면) ─────────
@@ -135,21 +121,28 @@ public static class SaveSystem
         return data;
     }
 
-    //슬롯 이름 변경. 비우거나 기본 이름("파일N")과 같으면 기본 이름으로 돌아간다. 저장 시각은 바꾸지 않는다.
-    public static bool Rename(int slot, string name)
+    //슬롯 하나를 삭제한다 (불러오기 화면의 삭제 기능). 지금 슬롯이었다면 CurrentSlot을 0으로 되돌린다.
+    public static bool DeleteSlot(int slot)
     {
         string path = SlotPath(slot);
-        PlayerData data = File.Exists(path) ? ReadFile(path, false) : null;
-        if (data == null)
+        try
         {
-            Debug.LogWarning($"[세이브] 이름을 바꿀 슬롯이 없습니다: 슬롯 {slot}");
+            if (File.Exists(path + ".tmp")) File.Delete(path + ".tmp"); //저장 도중 꺼져 남은 임시 파일
+            if (!File.Exists(path))
+            {
+                Debug.LogWarning($"[세이브] 삭제할 슬롯이 없습니다: 슬롯 {slot}");
+                return false;
+            }
+            File.Delete(path);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[세이브] 슬롯 {slot} 삭제 실패: {e.Message}");
             return false;
         }
 
-        data.saveName = CleanName(slot, name);
-        if (!WriteFile(path, data, false)) return false;
-
-        Debug.Log($"[세이브] 슬롯 {slot} 이름 변경 → {GetDisplayName(slot, data.saveName)}");
+        if (CurrentSlot == slot) CurrentSlot = 0;
+        Debug.Log($"[세이브] 슬롯 {slot} 삭제");
         return true;
     }
 

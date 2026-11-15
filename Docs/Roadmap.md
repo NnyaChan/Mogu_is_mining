@@ -14,11 +14,11 @@
 - [x] 랜턴 소진 → 암전 → 다음 날 (씬 재로드)
 - [x] 깊이 게이지 UI
 - [x] 캐릭터 애니메이션 (앞/뒷모습, 대기·이동·벽타기·채굴, 채굴 애니메이션 재시작 + 채굴 시간에 맞춘 속도). 벽타기 채굴(`Back_Mine`)은 코드 적용, 플레이 테스트 전
-- [x] 세이브 (`1. Scripts/Save/`: `PlayerData`, `SaveSystem`, `ItemTable`). 일차/소지금/곡괭이/클로/아이템/배송 주문 저장, 일차 종료 시 자동저장, 임시 키 F5/F9/F12, 곡괭이 단계는 `PlayerData.pickaxeLevel` 기준 (→ `09_Save_Data_Test.md`)
+- [x] 세이브 (`1. Scripts/Save/`: `PlayerData`, `SaveSystem`, `ItemTable`). 일차/소지금/곡괭이/클로/아이템/배송 주문 저장, 일차 종료 시 자동저장 (임시 키 F5/F9/F12는 삭제), 곡괭이 단계는 `PlayerData.pickaxeLevel` 기준 (→ `09_Save_Data_Test.md`)
 - [x] 해당 일차의 획득 광물 저장 (`MiningController.OnBlockMined` → `GameManager` → `PlayerData.todayMinerals`, 흙 제외)
 - [x] 일차 기능: 랜턴 소진 → 암전 → Day+1 → 자동저장 → 씬 재로드. 지상(광산 밖)에서 랜턴이 닳지 않아 하루가 끝나지 않는 것은 **정상(의도된 설계)**. 까마귀 회수·귀가/취침 등 나머지는 연출 영역이라 아래 "순서 목록에 없는 것"으로 이동
 - [x] 광물 정산 (`BlockCatalog` 에셋의 가격표, `Settlement` 계산, `SettlementUI` 정산 화면). 일차 종료 시 정산 → 소지금 반영 → 광물 목록 비움 → 암전 → 저장. 정산 화면이 씬에 없으면 자동 정산. 정산·암전 중에는 캐릭터 이동/방향 전환/벽타기 입력이 멈추고 조준 포인터가 숨겨진다
-- [x] 세이브 슬롯 + 시작 화면 (`UI/TitleMenu`, `UI/SaveSlotList`, `UI/SaveSlotUI`, `UI/SaveNamePopup`): `StartScene`에서 이어하기(슬롯 목록에서 선택)/새로하기(이름 입력 창 → 새 슬롯, 비우면 파일N)/종료. 슬롯마다 파일 이름(변경 가능, 기본 파일1·파일2…), 일차, 저장 날짜(현실 시간) 표시. 저장은 슬롯별 `saves/slot_{번호}.json` (→ `09_Save_Data_Test.md`)
+- [x] 세이브 슬롯 + 시작 화면 (`UI/TitleMenu`, `UI/SaveSlotList`, `UI/SaveSlotUI`, `UI/SaveNamePopup`): `StartScene`에서 이어하기(슬롯 목록에서 선택)/새로하기(이름 입력 창 → 새 슬롯, 비우면 파일N)/종료. 슬롯마다 파일 이름(새로하기 때만 정함, 기본 파일1·파일2…), 일차, 저장 날짜(현실 시간) 표시. 저장은 슬롯별 `saves/slot_{번호}.json`. 불러오기 화면의 삭제 모드 → 슬롯 선택 → 확인 창(`UI/SaveDeletePopup`, 슬롯 칸 미리보기)으로 세이브 삭제 (→ `09_Save_Data_Test.md`)
 - [x] 일차 표시 UI (`UI/DayDisplay.cs`): 씬의 TMP 텍스트에 현재 일차를 표시한다. GameManager는 씬 재로드 후에도 남아 씬 UI 참조가 끊기므로, 텍스트 연결은 씬 쪽 컴포넌트가 맡는다. DebugMode로 일차를 바꾸면 바로 반영된다
 
 - [x] 디버그 모드 (`1. Scripts/DebugMode.cs`): 체크박스를 켜면 플레이 중 인스펙터에서 곡괭이/클로 단계, 소지금, 일차, 랜턴 남은 시간·정지를 실시간 조정. `MiningController`의 곡괭이 슬라이더는 제거 (곡괭이 단계는 `PlayerData.pickaxeLevel`만 기준). 디버그 모드를 켠 실행에서는 저장이 `save_debug.json`으로만 가서 지금 슬롯의 세이브 파일이 보호된다 (→ `09_Save_Data_Test.md`)
@@ -56,7 +56,6 @@
 - 지상 맵 (집, 침대, 까마귀) 및 연출: 지상 귀환 → 까마귀 회수 → 귀가/취침 흐름. 하루 종료 트리거는 침대 상호작용으로 확정
 - 핸드폰 정산 화면 UI 배치: 현재는 기능 확인용 임시 화면(`SettlementUI`). 핸드폰 모양과 아트 스타일, 레이아웃을 정해 배치해야 한다. 폰트는 한글 폰트 제작 후 적용 (→ `07_UI.md`)
 - 세이브 호출 위치를 일차 종료 시점에서 취침 시점으로 이동 (취침 흐름이 생길 때)
-- 세이브 테스트 키(F5/F9/F12)를 설정키로 대체
 - 특수 광물 → 도감(10번)과 함께 기획 확정 필요
 
 ## ❓ 결정이 필요한 항목

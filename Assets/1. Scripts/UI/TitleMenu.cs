@@ -18,6 +18,7 @@ public class TitleMenu : MonoBehaviour
         if (slotList != null)
         {
             slotList.OnSlotSelected += OnSlotSelected;
+            slotList.OnSlotDeleted += OnSlotDeleted;
             slotList.Close();
         }
         else Debug.LogWarning("[시작 화면] 불러오기 화면(SaveSlotList)이 연결되지 않았습니다.");
@@ -29,7 +30,17 @@ public class TitleMenu : MonoBehaviour
 
     void OnDestroy()
     {
-        if (slotList != null) slotList.OnSlotSelected -= OnSlotSelected;
+        if (slotList != null)
+        {
+            slotList.OnSlotSelected -= OnSlotSelected;
+            slotList.OnSlotDeleted -= OnSlotDeleted;
+        }
+    }
+
+    //세이브를 다 지우면 이어하기 버튼을 누를 수 없게 한다 (목록 창은 열린 채로 둔다)
+    void OnSlotDeleted(int remaining)
+    {
+        if (continueButton != null) continueButton.interactable = remaining > 0;
     }
 
     //이어하기: 저장된 슬롯 목록을 연다
