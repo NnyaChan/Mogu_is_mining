@@ -40,6 +40,10 @@ public class BlockCatalog : ScriptableObject
     [Tooltip("순서: 돌, 구리, 납, 철, 금, 흑요석, 사파이어, 에메랄드, 루비, 다이아몬드")]
     public int[] mineralPrices = new int[MineralCount];
 
+    [Header("광물 아이콘 [광물]  정산 화면 등에 표시")]
+    [Tooltip("순서: 돌, 구리, 납, 철, 금, 흑요석, 사파이어, 에메랄드, 루비, 다이아몬드")]
+    public Sprite[] mineralIcons = new Sprite[MineralCount];
+
     Dictionary<TileBase, BlockType> lookup;
 
     void OnEnable() { lookup = null; }
@@ -97,6 +101,19 @@ public class BlockCatalog : ScriptableObject
             return 0;
         }
         return mineralPrices[m];
+    }
+
+    //광물 아이콘을 반환. 흙이나 비어 있는 칸은 null.
+    public Sprite GetIcon(BlockType type)
+    {
+        if (type == BlockType.Soil) return null;
+        int m = (int)type - 1; //Stone = 0
+        if (mineralIcons == null || m < 0 || m >= mineralIcons.Length)
+        {
+            Debug.LogWarning($"[블록표] 아이콘 표 크기가 맞지 않습니다. 인스펙터에서 광물 {MineralCount}칸을 채우세요. ({type})");
+            return null;
+        }
+        return mineralIcons[m];
     }
 
     //화면 표시용 한글 이름 (정산 화면 등). BlockType 순서와 같다.

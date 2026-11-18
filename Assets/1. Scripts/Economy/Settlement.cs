@@ -8,6 +8,7 @@ public class SettlementLine
     public BlockType type;
     public int count;
     public int unitPrice;
+    public Sprite icon; //정산 화면 표시용 (BlockCatalog의 광물 아이콘. 없으면 null)
     public int Subtotal => count * unitPrice;
 }
 
@@ -36,7 +37,13 @@ public static class Settlement
         foreach (ItemStack stack in data.todayMinerals)
         {
             if (!Enum.TryParse(stack.id, out BlockType type) || type == BlockType.Soil) continue;
-            report.lines.Add(new SettlementLine { type = type, count = stack.count, unitPrice = catalog != null ? catalog.GetBasePrice(type) : 0 });
+            report.lines.Add(new SettlementLine
+            {
+                type = type,
+                count = stack.count,
+                unitPrice = catalog != null ? catalog.GetBasePrice(type) : 0,
+                icon = catalog != null ? catalog.GetIcon(type) : null,
+            });
         }
         report.lines.Sort((a, b) => a.type.CompareTo(b.type)); //BlockType 순서(흔한 광물 → 희귀 광물)
         return report;

@@ -15,7 +15,7 @@
 - 흙은 판매가 없음 (0G로 가정)
 - 층별 기대 수입과 일차별 진행 목표는 `08_Balance.md` 참고
 
-> 가격표는 `BlockCatalog` 에셋의 `mineralPrices`(인스펙터에서 조정)에 있음 (뉴스 시세 변동은 미구현). 정산은 일차 종료 시 `Settlement`가 계산하고 `SettlementUI`가 보여준다. 정산하면 소지금에 더하고 오늘의 광물 목록을 비운다.
+> 가격표는 `BlockCatalog` 에셋의 `mineralPrices`(인스펙터에서 조정)에 있음 (뉴스 시세 변동은 미구현). 정산은 일차 종료 시 `Settlement`가 계산하고 `SettlementUI`가 광물별 칸(`SettlementSlotUI`: 아이콘·이름·수량)을 스크롤 목록으로 보여준다. 광물 아이콘은 `BlockCatalog` 에셋의 `mineralIcons`에 넣는다. 정산하면 소지금에 더하고 오늘의 광물 목록을 비운다.
 
 ## 광물 판매
 
