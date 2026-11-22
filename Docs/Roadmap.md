@@ -21,7 +21,7 @@
 - [x] 세이브 슬롯 + 시작 화면 (`UI/TitleMenu`, `UI/SaveSlotList`, `UI/SaveSlotUI`, `UI/SaveNamePopup`): `StartScene`에서 이어하기(슬롯 목록에서 선택)/새로하기(이름 입력 창 → 새 슬롯, 비우면 파일N)/종료. 슬롯마다 파일 이름(새로하기 때만 정함, 기본 파일1·파일2…), 일차, 저장 날짜(현실 시간) 표시. 저장은 슬롯별 `saves/slot_{번호}.json`. 불러오기 화면의 삭제 모드 → 슬롯 선택 → 확인 창(`UI/SaveDeletePopup`, 슬롯 칸 미리보기)으로 세이브 삭제 (→ `09_Save_Data_Test.md`)
 - [x] 일차 표시 UI (`UI/DayDisplay.cs`): 씬의 TMP 텍스트에 현재 일차를 표시한다. GameManager는 씬 재로드 후에도 남아 씬 UI 참조가 끊기므로, 텍스트 연결은 씬 쪽 컴포넌트가 맡는다. DebugMode로 일차를 바꾸면 바로 반영된다
 
-- [x] 디버그 모드 (`1. Scripts/DebugMode.cs`): 체크박스를 켜면 플레이 중 인스펙터에서 곡괭이/클로 단계, 소지금, 일차, 랜턴 남은 시간·정지를 실시간 조정. `MiningController`의 곡괭이 슬라이더는 제거 (곡괭이 단계는 `PlayerData.pickaxeLevel`만 기준). 디버그 모드를 켠 실행에서는 저장이 `save_debug.json`으로만 가서 지금 슬롯의 세이브 파일이 보호된다 (→ `09_Save_Data_Test.md`)
+- [x] 디버그 모드 (`1. Scripts/DebugMode.cs`): 체크박스를 켜면 플레이 중 인스펙터에서 곡괭이/클로 단계, 소지금, 일차, 랜턴 남은 시간·정지를 실시간 조정. `MiningController`의 곡괭이 슬라이더는 제거 (곡괭이 단계는 `PlayerData.pickaxeLevel`만 기준). 디버그 모드를 켠 실행에서는 저장이 `save_debug.json`으로만 가서 지금 슬롯의 세이브 파일이 보호된다 (→ `09_Save_Data_Test.md`). 시작 화면 없이 `MainScene`을 바로 실행하면 디버그 모드가 자동으로 켜진다 (가장 최근 슬롯 데이터를 읽기만 함, 슬롯 파일 생성 없음)
 - [x] 상호작용 (`1. Scripts/Interaction/`): E키로 주변 오브젝트 실행. 지상 동굴 ↔ 광산 안 동굴 이동(`CaveEntrance`), 침대 → 일차 종료(`Bed`). 타일맵은 그림만 맡고, 판정은 `Interactable` 레이어의 트리거 영역이 맡는다
 
 ## 🔜 개발 예정 순서 (사용자 확정)
@@ -77,4 +77,10 @@
 
 ## 🛠 수정 필요 (보류 중)
 
-- (없음) — Break(균열) 애니메이션이 곡괭이 위에 그려지던 문제는 프리팹 저장 후 해결됨
+- 세이브 저장 실패 알림 팝업 — **아트 에셋 도착 후 구현** (2026-11-22 보류 결정)
+  - 현재: 파일 쓰기에 실패해도 콘솔 로그만 남고 플레이어는 모른다 (`SaveSystem.Save` 반환값을 `GameManager.EndDayRoutine`, `SaveSystem.CreateSlot`이 확인하지 않음)
+  - 하루 종료 자동저장 실패: 씬 재로드 전에 멈추고 팝업 [다시 시도] / [저장하지 않고 계속] (메모리 데이터로 진행, 다음 날 저장 때 재시도)
+  - 새로하기 슬롯 생성 실패: 게임을 시작하지 않고 시작 화면에 팝업 [확인] (지금은 입력한 이름만 사라진 채로 시작됨)
+  - 팝업 하나(`SavePopup`, 문구·버튼만 바꿈)를 StartScene과 MainScene에 하나씩 배치
+  - 팝업이 떠 있는 동안 `IdleReturnToTitle` 방치 타이머 정지, 디버그 세션(`save_debug.json`) 실패는 로그만
+- (해결됨) Break(균열) 애니메이션이 곡괭이 위에 그려지던 문제는 프리팹 저장 후 해결됨

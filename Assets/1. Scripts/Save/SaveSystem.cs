@@ -146,7 +146,7 @@ public static class SaveSystem
         return true;
     }
 
-    //가장 최근에 저장한 슬롯 번호. 슬롯이 없으면 0. (에디터에서 게임 씬을 바로 실행했을 때 사용)
+    //가장 최근에 저장한 슬롯 번호. 슬롯이 없으면 0. (에디터에서 게임 씬을 바로 실행했을 때 디버그 세션의 시작 데이터로 사용)
     public static int GetLatestSlotId()
     {
         int latest = 0;

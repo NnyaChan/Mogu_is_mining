@@ -38,7 +38,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - `GameManager`: 싱글톤 + DontDestroyOnLoad. 상태(Playing/Ending), `PlayerData` 보유(일차 `Day` 포함), 하루 종료 → 정산 → 암전 → Day+1 → 자동저장 → 씬 재로드. 수동 저장/불러오기 키는 없다.
 - `PlayerData` / `SaveSystem` / `ItemTable` (`Save/`): 세이브 대상 데이터, JSON 저장·불러오기(슬롯별 `persistentDataPath/saves/slot_{번호}.json`, 지금 슬롯은 `SaveSystem.CurrentSlot`. 슬롯 이름·저장 시각도 `PlayerData`에 저장), 소모 아이템 ID·최대 보유량. 곡괭이 단계는 `PlayerData.pickaxeLevel`이 기준.
 - `TitleMenu` + `SaveSlotList` + `SaveSlotUI` + `SaveNamePopup` + `SaveDeletePopup` (`UI/`): 시작 화면(`StartScene`). 이어하기 → 슬롯 목록(이름/일차/저장 날짜. 이름은 생성 때만 정하고 변경 없음, 삭제 모드 → 확인 창 → `SaveSystem.DeleteSlot`) → 고른 슬롯으로 `MainScene` 시작. 새로하기 → 이름 입력 창 → `SaveSystem.CreateSlot(이름)`으로 새 슬롯 생성 후 시작 (비우면 파일N).
-- `DebugMode`: 체크박스를 켜면 플레이 중 인스펙터에서 PlayerData·랜턴 값을 실시간 조정. 켠 실행은 `GameManager.IsDebugSession`이 되어 저장이 `save_debug.json`으로만 간다 (슬롯 파일 보호).
+- `DebugMode`: 체크박스를 켜면 플레이 중 인스펙터에서 PlayerData·랜턴 값을 실시간 조정. 켠 실행은 `GameManager.IsDebugSession`이 되어 저장이 `save_debug.json`으로만 간다 (슬롯 파일 보호). 시작 화면을 거치지 않고 `MainScene`을 바로 실행하면 자동으로 켜진다 (`GameManager.StartedWithoutTitle`).
 - `Settlement` (`Economy/`) + `SettlementUI` + `SettlementSlotUI`: 정산 계산·반영(가격·아이콘은 `BlockCatalog`에서 읽음, `GameManager`가 카탈로그를 넘겨줌), 정산 화면(광물 한 종류 = 슬롯 프리팹 한 칸, 스크롤 목록 + 넘어가기 버튼). 획득 광물은 `MiningController.OnBlockMined` → `GameManager` → `PlayerData.todayMinerals`.
 - `RandomMapGenerator`: Floor 에셋을 읽어 Tilemap에 `SetTile`로 맵 생성. 오브젝트 위치(`WorldToCell`)가 맵 좌상단 기준점이며, 맵 범위(`TopCellY`/`BottomCellY`/`LeftCellX`/`RightCellX`)는 Awake에서 계산된다.
 - `ZoneDetector`: 플레이어 깊이(Depth) 계산, 귀환 가능 구역 판정. 광산 입장 상태(`InMine`)는 `CaveEntrance`가 `SetInMine`으로 설정한다.

@@ -29,6 +29,13 @@ public class DebugMode : MonoBehaviour
     void Awake()
     {
         lantern = FindAnyObjectByType<LanternManager>();
+
+        //시작 화면을 거치지 않고 게임 씬을 바로 실행했으면 체크박스를 자동으로 켠다 (GameManager가 먼저 Awake된다)
+        if (GameManager.Instance != null && GameManager.Instance.StartedWithoutTitle && !debugMode)
+        {
+            debugMode = true;
+            Debug.Log("[디버그] 게임 씬을 바로 실행해 디버그 모드를 켭니다.");
+        }
     }
 
     void Update()

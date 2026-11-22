@@ -22,6 +22,9 @@ public class GameManager : MonoBehaviour
     //이 동안의 자동저장은 save_debug.json에만 일어나고, 지금 슬롯의 세이브 파일은 변경되지 않는다.
     public bool IsDebugSession { get; private set; }
 
+    //시작 화면을 거치지 않고 게임 씬을 바로 실행했는지. true면 DebugMode가 체크박스를 자동으로 켠다.
+    public bool StartedWithoutTitle { get; private set; }
+
     [SerializeField] float blackoutSeconds = 1f; //암전 시간
     [SerializeField] BlockCatalog blockCatalog;   //정산 시 광물 가격표를 읽는다 (TestBlockCatalog 에셋)
     [SerializeField] string titleSceneName = "StartScene"; //시작 화면 씬 이름 (ReturnToTitle)
@@ -35,11 +38,13 @@ public class GameManager : MonoBehaviour
             Instance = this;
             DontDestroyOnLoad(gameObject);
             SceneManager.sceneLoaded += OnSceneLoaded;
-            //시작 화면을 거치지 않고 게임 씬을 바로 실행하면(에디터 테스트) 가장 최근 슬롯을 쓴다. 슬롯이 없으면 새 슬롯 번호.
+            //시작 화면을 거치지 않고 게임 씬을 바로 실행하면(에디터 테스트) 디버그 세션으로 시작한다.
+            //가장 최근 슬롯의 데이터를 읽기만 하고(슬롯이 없으면 1일차 새 데이터, 슬롯 파일은 만들지 않음) 저장은 save_debug.json에만 된다.
             if (SaveSystem.CurrentSlot <= 0)
             {
-                int latest = SaveSystem.GetLatestSlotId();
-                SaveSystem.CurrentSlot = latest > 0 ? latest : SaveSystem.NextSlotId();
+                StartedWithoutTitle = true;
+                SaveSystem.CurrentSlot = SaveSystem.GetLatestSlotId(); //슬롯이 없으면 0 → Load가 null → 새 데이터
+                BeginDebugSession();
             }
             ReloadCurrentSlot();
         }
@@ -90,7 +95,8 @@ public class GameManager : MonoBehaviour
     public void ReloadCurrentSlot()
     {
         Data = SaveSystem.Load() ?? new PlayerData();
-        Debug.Log($"[세이브] 플레이 슬롯: {SaveSystem.GetDisplayName(SaveSystem.CurrentSlot, Data.saveName)}");
+        if (SaveSystem.CurrentSlot > 0) Debug.Log($"[세이브] 플레이 슬롯: {SaveSystem.GetDisplayName(SaveSystem.CurrentSlot, Data.saveName)}");
+        else Debug.Log("[세이브] 플레이 슬롯 없음: 1일차 새 데이터로 시작 (디버그 세션)");
     }
 
     //DebugMode가 켜질 때 호출된다. 지금 메모리에 있는 데이터(마스터에서 불러온 값)를 이어서 쓰되, 이후 저장은 디버그 파일로만 간다.
