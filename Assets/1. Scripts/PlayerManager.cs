@@ -37,16 +37,44 @@ public class PlayerManager : MonoBehaviour
     static readonly int IsMiningHash = Animator.StringToHash("IsMining");
     static readonly int MoveXHash = Animator.StringToHash("MoveX");
     static readonly int MoveYHash = Animator.StringToHash("MoveY");
-    static readonly int MineSpeedHash = Animator.StringToHash("MineSpeed"); //채굴 상태(Front_Mine/Back_Mine)의 Speed 배율 파라미터
-    const string FrontMineName = "Front_Mine"; //앞모습 채굴 상태·클립 이름
-    const string BackMineName = "Back_Mine";   //벽타기(뒷모습) 채굴 상태·클립 이름
-    static readonly int FrontMineStateHash = Animator.StringToHash(FrontMineName);
-    static readonly int BackMineStateHash = Animator.StringToHash(BackMineName);
+    static readonly int MineSpeedHash = Animator.StringToHash("MineSpeed"); //채굴 상태들의 Speed 배율 파라미터
+    const string FrontMineName = "Front_Mine"; //앞모습 기본 채굴 상태·클립 이름 (아래 단계를 하나도 쓸 수 없을 때 사용)
+    const string BackMineName = "Back_Mine";   //벽타기(뒷모습) 기본 채굴 상태·클립 이름
+
+    //채굴 애니메이션 한 단계. 채굴 시간이 maxTime(초) 이하이면 이 상태를 쓴다. 마지막 단계는 maxTime과 상관없이 그보다 느린 블록 전부.
+    //상태 이름과 클립 이름이 같아야 한다 (클립 길이를 이름으로 찾는다).
+    [System.Serializable]
+    class MineAnimTier
+    {
+        public string state;
+        public float maxTime;
+        public MineAnimTier(string state, float maxTime) { this.state = state; this.maxTime = maxTime; }
+    }
+
+    //빠른 블록일수록 가볍게 한 번, 느린 블록일수록 크게 여러 번 친다.
+    //고른 클립을 '채굴 시간 ÷ 클립 길이'(반올림, 최소 1)번 반복하고, 반복 전체가 채굴 시간과 같도록 속도를 맞춘다.
+    [Header("채굴 애니메이션 (빠른 블록 → 느린 블록 순)")]
+    [SerializeField] MineAnimTier[] frontMineTiers =
+    {
+        new MineAnimTier("Front_Mine_C", 0.4f), //가볍게 툭 (작은 스윙)
+        new MineAnimTier("Front_Mine_A", 0.8f), //보통 스윙
+        new MineAnimTier("Front_Mine_B", 0f),   //크게 휘두르기 (그보다 느린 블록 전부, 여러 번 반복)
+    };
+    [SerializeField] MineAnimTier[] backMineTiers =
+    {
+        new MineAnimTier("Back_Mine_A", 0.4f),  //가볍게 툭
+        new MineAnimTier("Back_Mine", 0.8f),    //한 번 치기
+        new MineAnimTier("Back_Mine_B", 0f),    //두 번 치기 (그보다 느린 블록 전부, 여러 번 반복)
+    };
+
     Animator frontAnimator;
     Animator backAnimator;
     MiningController mining;
-    float frontMineClipLength; //채굴 클립 원래 길이(초). 채굴 시간에 맞춰 재생 속도를 정하는 데 쓴다
-    float backMineClipLength;
+
+    //지금 반복 재생 중인 채굴 애니메이션 (한 번 끝날 때마다 처음부터 다시 재생)
+    Animator mineAnimator;
+    int mineStateHash;
+    int mineHitsLeft; //남은 반복 횟수
     InputAction climbAction; //벽타기 키(Shift). 방향키 입력 시점에 눌림 상태를 확인한다
 
     void Start()
@@ -68,8 +96,6 @@ public class PlayerManager : MonoBehaviour
         SetClimbModel(false);
         ApplyFlip(); //시작 방향도 같은 규칙으로 맞춘다 (뒷모습 모델의 반대 반전 포함)
 
-        frontMineClipLength = FindClipLength(frontAnimator, FrontMineName);
-        backMineClipLength = FindClipLength(backAnimator, BackMineName);
         if (mining != null) mining.OnMiningStarted += OnMiningStarted;
     }
 
@@ -91,28 +117,81 @@ public class PlayerManager : MonoBehaviour
     }
 
     //채굴이 (새로) 시작될 때마다 호출된다. 조준 칸이 바뀌어 다시 시작하는 경우도 포함.
-    //현재 켜진 모델(지상=앞모습, 벽타기=뒷모습)의 채굴 애니메이션을 처음부터 다시 재생하고,
-    //한 번 재생하는 시간이 채굴 시간과 같도록 속도를 맞춘다.
+    //현재 켜진 모델(지상=앞모습, 벽타기=뒷모습)에서 채굴 시간에 맞는 채굴 애니메이션을 골라 처음부터 재생한다.
     void OnMiningStarted(Vector3Int cell, float time)
     {
         if (time <= 0f) return;
         FaceCell(cell); //애니메이션을 재생하기 전에 채굴 방향으로 먼저 돌린다 (첫 프레임부터 올바른 방향으로)
-        if (isClimb) PlayMine(backAnimator, backModel, BackMineStateHash, backMineClipLength, time);
-        else PlayMine(frontAnimator, frontModel, FrontMineStateHash, frontMineClipLength, time);
+        if (isClimb) PlayMine(backAnimator, backModel, backMineTiers, BackMineName, time);
+        else PlayMine(frontAnimator, frontModel, frontMineTiers, FrontMineName, time);
     }
 
-    void PlayMine(Animator animator, GameObject model, int stateHash, float clipLength, float time)
+    void PlayMine(Animator animator, GameObject model, MineAnimTier[] tiers, string fallbackState, float time)
     {
+        mineHitsLeft = 0;
         if (animator == null || model == null || !model.activeInHierarchy) return;
+
+        //채굴 시간에 맞는 단계를 고른다. 컨트롤러에 없는 단계는 건너뛰고, 하나도 없으면 기본 채굴 상태를 쓴다.
+        string state = PickMineState(animator, tiers, time) ?? fallbackState;
+        int stateHash = Animator.StringToHash(state);
         if (!animator.HasState(0, stateHash))
         {
-            Debug.LogWarning($"[플레이어] {animator.runtimeAnimatorController.name} 컨트롤러에 채굴 상태가 없습니다.");
+            Debug.LogWarning($"[플레이어] {animator.runtimeAnimatorController.name} 컨트롤러에 채굴 상태({state})가 없습니다.");
             return;
         }
 
-        if (clipLength > 0f) animator.SetFloat(MineSpeedHash, clipLength / time);
+        //느린 블록일수록 여러 번 친다: 클립 길이에 가장 가까운 속도가 되도록 반복 횟수를 정하고, 반복 전체를 채굴 시간에 맞춘다.
+        float clipLength = FindClipLength(animator, state);
+        int hits = 1;
+        if (clipLength > 0f)
+        {
+            hits = Mathf.Max(1, Mathf.RoundToInt(time / clipLength));
+            animator.SetFloat(MineSpeedHash, clipLength * hits / time);
+        }
+
         animator.SetBool(IsMiningHash, true); //Play 직후 Mine→Idle 전환이 한 프레임 끼어드는 것을 방지
         animator.Play(stateHash, 0, 0f);
+
+        mineAnimator = animator;
+        mineStateHash = stateHash;
+        mineHitsLeft = hits - 1;
+    }
+
+    //채굴 시간 이하의 maxTime을 가진 첫 단계 (없으면 마지막 단계). 컨트롤러에 상태가 없는 단계는 건너뛴다. 쓸 수 있는 단계가 없으면 null.
+    static string PickMineState(Animator animator, MineAnimTier[] tiers, float time)
+    {
+        if (tiers == null) return null;
+        string picked = null;
+        for (int i = 0; i < tiers.Length; i++)
+        {
+            MineAnimTier tier = tiers[i];
+            if (tier == null || string.IsNullOrEmpty(tier.state)) continue;
+            if (!animator.HasState(0, Animator.StringToHash(tier.state)))
+            {
+                Debug.LogWarning($"[플레이어] {animator.runtimeAnimatorController.name} 컨트롤러에 채굴 상태({tier.state})가 없어 건너뜁니다.");
+                continue;
+            }
+            picked = tier.state;
+            if (i < tiers.Length - 1 && time <= tier.maxTime) break;
+        }
+        return picked;
+    }
+
+    //채굴 애니메이션이 한 번 끝나면, 남은 횟수만큼 처음부터 다시 재생한다. (넘친 시간은 다음 회차로 이어서 타이밍이 밀리지 않게)
+    void UpdateMineRepeat()
+    {
+        if (mineHitsLeft <= 0 || mineAnimator == null) return;
+        if (mining == null || !mining.IsMining || !mineAnimator.isActiveAndEnabled)
+        {
+            mineHitsLeft = 0;
+            return;
+        }
+
+        AnimatorStateInfo info = mineAnimator.GetCurrentAnimatorStateInfo(0);
+        if (info.shortNameHash != mineStateHash || info.normalizedTime < 1f) return;
+
+        mineHitsLeft--;
+        mineAnimator.Play(mineStateHash, 0, Mathf.Min(info.normalizedTime - 1f, 0.99f));
     }
 
     //일차 종료 연출(정산/암전) 중에는 입력을 받지 않고 멈춘다.
@@ -120,6 +199,7 @@ public class PlayerManager : MonoBehaviour
 
     void Update()
     {
+        UpdateMineRepeat();
         if (InputLocked)
         {
             SetVelocity(0f, isClimb ? 0f : rigid.linearVelocity.y); //좌우로 미끄러지지 않게 멈춤 (낙하 중이면 중력은 유지)
