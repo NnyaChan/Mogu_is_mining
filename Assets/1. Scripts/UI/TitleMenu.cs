@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -68,7 +69,25 @@ public class TitleMenu : MonoBehaviour
     void CreateSlotAndStart(string saveName)
     {
         if (starting) return;
-        SaveSystem.CreateSlot(saveName); //이름 정리(공백 제거, 비면 기본 이름)는 SaveSystem이 한다
+        StartCoroutine(CreateSlotRoutine(saveName));
+    }
+
+    //새 슬롯 저장에 실패하면 저장 실패 팝업(씬에서 찾음)을 띄우고, 다시 시도로 성공할 때까지 반복한다.
+    //팝업이 없거나 연결이 빠져 있으면 게임을 시작하지 않고 시작 화면에 남는다.
+    IEnumerator CreateSlotRoutine(string saveName)
+    {
+        starting = true; //다시 시도를 기다리는 동안 다른 버튼으로 시작하지 않게
+        while (SaveSystem.CreateSlot(saveName) == null) //이름 정리(공백 제거, 비면 기본 이름)는 SaveSystem이 한다
+        {
+            SaveFailPopup popup = FindAnyObjectByType<SaveFailPopup>(FindObjectsInactive.Include);
+            if (popup == null || !popup.IsReady)
+            {
+                Debug.LogError("[시작 화면] 저장 실패 팝업(SaveFailPopup)이 없거나 panel/retryButton이 연결되지 않아 게임을 시작하지 않습니다.");
+                starting = false;
+                yield break;
+            }
+            yield return popup.WaitForRetry();
+        }
         StartGame();
     }
 

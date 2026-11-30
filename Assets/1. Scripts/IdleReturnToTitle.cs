@@ -4,6 +4,7 @@ using UnityEngine.InputSystem.Controls;
 
 //방치 시 타이틀 복귀: 게임 씬(MainScene)에서 일정 시간 아무 입력이 없으면 시작 화면으로 돌아간다.
 //정산 화면/암전 중에도 시간을 센다. 그날 진행(광물, 정산 결과)은 저장하지 않고 버린다. (GameManager.ReturnToTitle)
+//저장 실패 팝업(SaveFailPopup)이 떠 있는 동안은 시간을 세지 않는다. (다시 시도를 기다리는 중에 진행을 버리지 않도록)
 //디버그 세션(DebugMode를 한 번이라도 켠 실행)에서는 동작하지 않는다.
 //게임 씬의 아무 오브젝트에 붙인다. 씬 오브젝트라서 타이틀에서는 존재하지 않는다.
 public class IdleReturnToTitle : MonoBehaviour
@@ -18,7 +19,7 @@ public class IdleReturnToTitle : MonoBehaviour
         if (returning) return;
 
         GameManager gm = GameManager.Instance;
-        if (gm == null || gm.IsDebugSession || AnyInput())
+        if (gm == null || gm.IsDebugSession || SaveFailPopup.IsAnyOpen || AnyInput())
         {
             idle = 0f;
             return;

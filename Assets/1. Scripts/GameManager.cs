@@ -79,20 +79,44 @@ public class GameManager : MonoBehaviour
         bool stranded = zoneAtEnd != Zone.Surface;
         if (stranded) Settlement.ApplyRescuePenalty(Data);
 
-        //정산 (밤 흐름: 정산 → 잠자기). 정산 화면이 씬에 없으면 화면 없이 바로 처리한다.
+        //정산 (밤 흐름: 정산 → 저장 → 잠자기). 정산 화면이 씬에 없으면 화면 없이 바로 처리한다.
         SettlementReport report = Settlement.Calculate(Data, blockCatalog, stranded ? rescueCost : 0);
         SettlementUI settlementUI = FindAnyObjectByType<SettlementUI>(FindObjectsInactive.Include);
         if (settlementUI != null) yield return settlementUI.Show(report, Data.money);
         Settlement.Apply(Data, report);
 
-        //암전 연출. 씬에 BlackoutFader가 없으면 시간만 기다린다.
+        //일차 종료 시 자동저장 (침대 취침, 랜턴 소진 모두). 정산 화면에 "저장 중"을 띄운 채 저장한다.
+        Data.day++;
+        yield return SaveRoutine(settlementUI);
+        if (settlementUI != null) settlementUI.Hide();
+
+        //암전 연출 (까마귀 포함). 씬에 BlackoutFader가 없으면 시간만 기다린다.
         BlackoutFader fader = FindAnyObjectByType<BlackoutFader>();
         if (fader != null) yield return fader.FadeOut(blackoutSeconds);
         else yield return new WaitForSecondsRealtime(blackoutSeconds);
 
-        Data.day++;
-        SaveSystem.Save(Data, IsDebugSession); //일차 종료 시 자동저장 (침대 취침, 랜턴 소진 모두)
         ReloadScene();
+    }
+
+    //저장에 성공할 때까지 반복한다. 실패하면 저장 실패 팝업을 띄우고 다시 시도 버튼을 기다린다.
+    //팝업이 씬에 없거나 연결이 빠져 있으면 기다릴 방법이 없어 저장하지 못한 채 넘어간다.
+    IEnumerator SaveRoutine(SettlementUI settlementUI)
+    {
+        while (true)
+        {
+            if (settlementUI != null) yield return settlementUI.ShowSaving();
+            bool saved = SaveSystem.Save(Data, IsDebugSession);
+            if (settlementUI != null) settlementUI.HideSaving();
+            if (saved) yield break;
+
+            SaveFailPopup popup = FindAnyObjectByType<SaveFailPopup>(FindObjectsInactive.Include);
+            if (popup == null || !popup.IsReady)
+            {
+                Debug.LogError("[세이브] 저장 실패 팝업(SaveFailPopup)이 없거나 panel/retryButton이 연결되지 않아, 저장하지 못한 채 진행합니다.");
+                yield break;
+            }
+            yield return popup.WaitForRetry();
+        }
     }
 
     //SaveSystem.CurrentSlot의 세이브를 불러온다. 세이브가 없으면 새 게임 (1일차, 0G, 곡괭이 Lv1).

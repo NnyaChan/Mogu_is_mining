@@ -109,14 +109,19 @@ public static class SaveSystem
     }
 
     //새 게임용 슬롯을 만들고(1일차 데이터를 바로 저장해 목록에 보이게 함) 지금 슬롯으로 정한다.
-    //만든 슬롯의 데이터를 반환한다.
+    //만든 슬롯의 데이터를 반환한다. 저장에 실패하면 지금 슬롯을 0으로 되돌리고 null을 반환한다.
     public static PlayerData CreateSlot(string name = "")
     {
         int id = NextSlotId();
         CurrentSlot = id;
 
         PlayerData data = new PlayerData { saveName = CleanName(id, name) };
-        Save(data);
+        if (!Save(data))
+        {
+            CurrentSlot = 0;
+            Debug.LogError($"[세이브] 새 슬롯 생성 실패: {GetDisplayName(id, data.saveName)}");
+            return null;
+        }
         Debug.Log($"[세이브] 새 슬롯 생성: {GetDisplayName(id, data.saveName)}");
         return data;
     }
