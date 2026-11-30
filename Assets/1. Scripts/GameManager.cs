@@ -28,6 +28,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] float blackoutSeconds = 1f; //암전 시간
     [SerializeField] BlockCatalog blockCatalog;   //정산 시 광물 가격표를 읽는다 (TestBlockCatalog 에셋)
     [SerializeField] string titleSceneName = "StartScene"; //시작 화면 씬 이름 (ReturnToTitle)
+    [SerializeField] int rescueCost = 100;        //조난(지하에서 일차 종료) 시 구출비용(G). 소지금이 모자라면 마이너스가 된다
 
     private void Awake()
     {
@@ -74,8 +75,12 @@ public class GameManager : MonoBehaviour
         string result = (zoneAtEnd == Zone.Surface) ? "지상(귀환 성공)" : "지하(조난)";
         Debug.Log($"[{Day}일차 종료] 종료 시점 상태: {result}");
 
+        //조난: 오늘 광물 절반(종류별 내림) + 구출비용
+        bool stranded = zoneAtEnd != Zone.Surface;
+        if (stranded) Settlement.ApplyRescuePenalty(Data);
+
         //정산 (밤 흐름: 정산 → 잠자기). 정산 화면이 씬에 없으면 화면 없이 바로 처리한다.
-        SettlementReport report = Settlement.Calculate(Data, blockCatalog);
+        SettlementReport report = Settlement.Calculate(Data, blockCatalog, stranded ? rescueCost : 0);
         SettlementUI settlementUI = FindAnyObjectByType<SettlementUI>(FindObjectsInactive.Include);
         if (settlementUI != null) yield return settlementUI.Show(report, Data.money);
         Settlement.Apply(Data, report);

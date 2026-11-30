@@ -37,7 +37,12 @@ public class SettlementUI : MonoBehaviour
         }
 
         BuildSlots(report);
-        if (totalText != null) totalText.text = $"합계 {report.Total}G\n소지금 {moneyBefore}G → {moneyBefore + report.Total}G";
+        if (totalText != null)
+        {
+            string text = $"합계 {report.Total}G";
+            if (report.rescueCost > 0) text += $"\n구출비용 -{report.rescueCost}G";
+            totalText.text = text + $"\n소지금 {moneyBefore}G → {moneyBefore + report.NetChange}G";
+        }
 
         confirmed = false;
         nextButton.onClick.AddListener(OnNext);
