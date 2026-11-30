@@ -6,7 +6,7 @@ using UnityEngine;
 public class BlackoutFader : MonoBehaviour
 {
     [SerializeField] CanvasGroup fadeGroup;   //암전용 검은 Image의 CanvasGroup
-    [SerializeField] float fadeInTime = 0.5f; //새 일차 시작 시 밝아지는 시간
+    [SerializeField] float fadeInTime = 1f; //새 일차 시작 시 밝아지는 시간
     [SerializeField] CrowFlyby crowPrefab;    //선택: 암전 때 화면을 가로지르는 까마귀 (Crow 프리팹)
 
     void Awake()
@@ -59,13 +59,15 @@ public class BlackoutFader : MonoBehaviour
         fadeGroup.gameObject.SetActive(false); //다 밝아지면 다시 끔
     }
 
-    //timeScale과 무관하게 동작하도록 unscaledDeltaTime 사용
+    //timeScale과 무관하게 동작하도록 unscaledDeltaTime 사용.
+    //씬 로드 직후(맵 생성 등) 한 프레임이 길게 걸리면 그 시간이 통째로 더해져 페이드가 순식간에 끝나므로,
+    //한 프레임에 더하는 시간을 0.05초로 제한한다.
     IEnumerator Fade(float from, float to, float duration)
     {
         float t = 0f;
         while (t < duration)
         {
-            t += Time.unscaledDeltaTime;
+            t += Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             fadeGroup.alpha = Mathf.Lerp(from, to, t / duration);
             yield return null;
         }
