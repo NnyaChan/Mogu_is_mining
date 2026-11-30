@@ -7,6 +7,7 @@ public class BlackoutFader : MonoBehaviour
 {
     [SerializeField] CanvasGroup fadeGroup;   //암전용 검은 Image의 CanvasGroup
     [SerializeField] float fadeInTime = 0.5f; //새 일차 시작 시 밝아지는 시간
+    [SerializeField] CrowFlyby crowPrefab;    //선택: 암전 때 화면을 가로지르는 까마귀 (Crow 프리팹)
 
     void Awake()
     {
@@ -23,11 +24,31 @@ public class BlackoutFader : MonoBehaviour
         }
     }
 
+    //완전히 암전된 뒤 까마귀를 날려 보내고, 까마귀가 화면 밖으로 나갈 때까지 기다린다.
     public IEnumerator FadeOut(float duration)
     {
         fadeGroup.gameObject.SetActive(true);
         fadeGroup.blocksRaycasts = true; //암전 중 마우스 클릭이 아래로 새지 않게
         yield return Fade(0f, 1f, duration);
+        CrowFlyby crow = SpawnCrow();
+        while (crow != null && !crow.IsDone) yield return null;
+    }
+
+    //까마귀 프리팹이나 메인 카메라가 없으면 null (까마귀 없이 암전만 한다)
+    CrowFlyby SpawnCrow()
+    {
+        if (crowPrefab == null) return null;
+        Camera cam = Camera.main;
+        if (cam == null)
+        {
+            Debug.LogWarning("[암전] 메인 카메라가 없어 까마귀 연출을 건너뜁니다.");
+            return null;
+        }
+
+        //암전 이미지의 자식으로 넣어 검은 화면 위에 그린다
+        CrowFlyby crow = Instantiate(crowPrefab);
+        crow.Fly((RectTransform)fadeGroup.transform, cam);
+        return crow;
     }
 
     IEnumerator FadeIn()
