@@ -11,6 +11,27 @@ public static class ItemTable
     public const string EnergyDrink = "energy_drink";
     public const string Coffee = "coffee";
 
+    //소모 아이템 전체 목록. 순서가 곧 인벤토리 칸 순서이자 ItemCatalog 표의 순서이므로 바꾸지 말 것.
+    public static readonly string[] Consumables = { Dynamite1, Dynamite2, Dynamite3, Battery, EnergyDrink, Coffee };
+
+    //Consumables 안에서의 순서. 없는 ID면 -1
+    public static int IndexOf(string id)
+    {
+        return System.Array.IndexOf(Consumables, id);
+    }
+
+    //다이너마이트 ID → 단계(1~3). 다이너마이트가 아니면 0
+    public static int GetDynamiteLevel(string id)
+    {
+        switch (id)
+        {
+            case Dynamite1: return 1;
+            case Dynamite2: return 2;
+            case Dynamite3: return 3;
+            default: return 0;
+        }
+    }
+
     //소모 아이템 ID → 최대 보유량
     static readonly Dictionary<string, int> maxCounts = new Dictionary<string, int>
     {

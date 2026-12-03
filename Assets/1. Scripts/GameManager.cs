@@ -17,6 +17,7 @@ public class GameManager : MonoBehaviour
     public bool IsPlaying => State == GameState.Playing;
     public PlayerData Data { get; private set; } //세이브 대상 플레이어 데이터. 씬을 다시 불러와도 유지된다
     public int Day => Data.day;
+    public ItemCatalog ItemCatalog => itemCatalog; //아이템 효과 수치. 연결되지 않았으면 null
 
     //디버그 세션: DebugMode를 한 번이라도 켜면 이번 실행이 끝날 때까지 true.
     //이 동안의 자동저장은 save_debug.json에만 일어나고, 지금 슬롯의 세이브 파일은 변경되지 않는다.
@@ -27,6 +28,7 @@ public class GameManager : MonoBehaviour
 
     [SerializeField] float blackoutSeconds = 1f; //암전 시간
     [SerializeField] BlockCatalog blockCatalog;   //정산 시 광물 가격표를 읽는다 (TestBlockCatalog 에셋)
+    [SerializeField] ItemCatalog itemCatalog;     //아이템 효과 수치 (ItemCatalog 에셋). 다른 스크립트는 ItemCatalog 프로퍼티로 읽는다
     [SerializeField] string titleSceneName = "StartScene"; //시작 화면 씬 이름 (ReturnToTitle)
     [SerializeField] int rescueCost = 100;        //조난(지하에서 일차 종료) 시 구출비용(G). 소지금이 모자라면 마이너스가 된다
 
@@ -48,6 +50,7 @@ public class GameManager : MonoBehaviour
                 BeginDebugSession();
             }
             ReloadCurrentSlot();
+            if (itemCatalog == null) Debug.LogError("[아이템] GameManager에 ItemCatalog가 연결되지 않았습니다. 아이템 효과가 동작하지 않습니다.");
         }
         // 인스턴스가 이미 할당돼있다면(2개 이상이라면) 파괴합니다.
         // (씬을 다시 불러오면 씬 안에 있는 GameManager가 여기로 들어와 파괴됩니다. 정상입니다.)
