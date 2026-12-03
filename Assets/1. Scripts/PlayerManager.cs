@@ -70,6 +70,7 @@ public class PlayerManager : MonoBehaviour
     Animator frontAnimator;
     Animator backAnimator;
     MiningController mining;
+    BuffManager buffs; //커피 효과 (없으면 배율 1)
 
     //지금 반복 재생 중인 채굴 애니메이션 (한 번 끝날 때마다 처음부터 다시 재생)
     Animator mineAnimator;
@@ -85,6 +86,7 @@ public class PlayerManager : MonoBehaviour
         backTilemap = breaker.BackTilemap;
         generator = FindAnyObjectByType<RandomMapGenerator>();
         mining = FindAnyObjectByType<MiningController>();
+        buffs = FindAnyObjectByType<BuffManager>();
 
         if (frontModel == null || backModel == null)
         {
@@ -197,6 +199,18 @@ public class PlayerManager : MonoBehaviour
     //일차 종료 연출(정산/암전) 중에는 입력을 받지 않고 멈춘다.
     public bool InputLocked => GameManager.Instance != null && !GameManager.Instance.IsPlaying;
 
+    //벽타기 속도 = 기본 속도 × 클로 배율. 클로 단계는 PlayerData.clawLevel 기준이라 상위 단계가 하위 단계를 대신한다 (중첩 없음).
+    //DebugMode로 단계를 바꿔도 바로 반영되도록 매번 읽는다. GameManager나 ItemCatalog가 없으면 배율 1.
+    float ClimbSpeed
+    {
+        get
+        {
+            GameManager gm = GameManager.Instance;
+            if (gm == null || gm.Data == null || gm.ItemCatalog == null) return speed;
+            return speed * gm.ItemCatalog.GetClawClimbMultiplier(gm.Data.clawLevel);
+        }
+    }
+
     void Update()
     {
         UpdateMineRepeat();
@@ -212,17 +226,20 @@ public class PlayerManager : MonoBehaviour
 
         //이동은 리지드바디 속도로 처리한다. (transform으로 위치를 직접 옮기면 벽에 파고들었다가 물리에 밀려나며 떨린다)
         //물리 한 스텝이 한 프레임보다 길 수 있으므로, 벽타기 가능 판정은 둘 중 긴 시간만큼 앞을 내다본다.
-        float lookAhead = speed * Mathf.Max(Time.deltaTime, Time.fixedDeltaTime);
+        //벽타기 중에는 클로 배율이 붙은 속도를 쓴다 (바닥에 닿아 좌우로만 움직이는 경우 포함)
+        //커피 효과 중이면 걷기·벽타기 모두 이동 속도 배율을 더 곱한다 (벽타기 = 기본 × 클로 × 커피)
+        float moveSpeed = (isClimb ? ClimbSpeed : speed) * (buffs != null ? buffs.MoveSpeedMultiplier : 1f);
+        float lookAhead = moveSpeed * Mathf.Max(Time.deltaTime, Time.fixedDeltaTime);
         if (isClimb && CanClimbTo(this.transform.position + (Vector3)(inputVec * lookAhead)))
         {
-            SetVelocity(inputVec.x * speed, inputVec.y * speed);
+            SetVelocity(inputVec.x * moveSpeed, inputVec.y * moveSpeed);
             climbMove = new Vector2(Mathf.Abs(inputVec.x), Mathf.Abs(inputVec.y));
             if (climbTime <= 0 && IsGrounded()) ExitClimb(); //바닥에 닿으면 벽타기 종료
         }
         else if (!isClimb || IsGrounded()) //벽타기 중에는 막힌 칸에 공중으로 파고들지 않도록 바닥에서만 좌우 이동
         {
             //일반 상태: 세로 속도는 중력에 맡긴다. 벽타기 중(중력 0)에는 세로로 흘러가지 않게 0
-            SetVelocity(inputVec.x * speed, isClimb ? 0f : rigid.linearVelocity.y);
+            SetVelocity(inputVec.x * moveSpeed, isClimb ? 0f : rigid.linearVelocity.y);
             walking = inputVec.x != 0;
         }
         else

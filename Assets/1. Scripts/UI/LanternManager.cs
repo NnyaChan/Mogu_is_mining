@@ -63,6 +63,19 @@ public class LanternManager : MonoBehaviour
         RefreshSegments();
     }
 
+    //랜턴을 칸 수만큼 회복한다 (일회용 보조배터리). 최대치(하루 시간)를 넘지 않는다.
+    //이미 가득 찼거나, 이미 꺼져 일차 종료가 시작됐으면 회복하지 않고 false.
+    public bool RestoreSegments(int count)
+    {
+        if (emptied || count <= 0 || Remaining >= dayDuration) return false;
+
+        float before = Remaining;
+        Remaining = Mathf.Min(dayDuration, Remaining + count * SegmentDuration);
+        Debug.Log($"[랜턴] {count}칸 회복: {before:F1}초 → {Remaining:F1}초");
+        RefreshSegments(); //남은 칸 수가 달라졌으면 칸 UI도 갱신
+        return true;
+    }
+
     //남은 칸 수가 바뀌었으면 UI를 갱신한다.
     void RefreshSegments()
     {

@@ -17,6 +17,7 @@ public class MiningController : MonoBehaviour
     Tilemap backTilemap;
     Transform player;
     Floor floor;
+    BuffManager buffs; //에너지 음료 효과 (없으면 배율 1)
 
     float duration;
     float elapsed;
@@ -42,6 +43,7 @@ public class MiningController : MonoBehaviour
         backTilemap = breaker.BackTilemap;
         player = breaker.Player.transform;
         floor = breaker.Floor;
+        buffs = FindAnyObjectByType<BuffManager>();
     }
 
     void Update()
@@ -110,6 +112,10 @@ public class MiningController : MonoBehaviour
             return;
         }
 
+        //에너지 음료 효과 중이면 채굴 시간 ÷ 배율. 시작할 때 정하므로 캐는 도중 효과가 끝나도 이 블록은 그대로 (애니메이션 속도도 이 시간에 맞춰짐)
+        float speedUp = buffs != null ? buffs.MiningSpeedMultiplier : 1f;
+        if (time > 0f && speedUp > 0f) time /= speedUp;
+
         LockedCell = cell;
 
         if (time == 0f) //즉시 채굴
@@ -122,7 +128,8 @@ public class MiningController : MonoBehaviour
         IsMining = true;
         duration = time;
         elapsed = 0f;
-        Debug.Log($"[채굴 시작] {type} ({cell.x}, {cell.y}) {time:F2}초 / 곡괭이 Lv{ToolLevel}");
+        string buffNote = speedUp != 1f ? $" / 채굴 속도 ×{speedUp:0.##}" : "";
+        Debug.Log($"[채굴 시작] {type} ({cell.x}, {cell.y}) {time:F2}초 / 곡괭이 Lv{ToolLevel}{buffNote}");
         OnMiningStarted?.Invoke(cell, time);
     }
 
