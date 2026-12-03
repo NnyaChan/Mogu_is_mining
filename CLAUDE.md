@@ -28,7 +28,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 
 ## 폴더 규칙
 
-- 스크립트: `Assets/1. Scripts/<시스템>/` (Map, Mining, UI, ScriptableObject, Save, Economy, Interaction). 매니저류는 `1. Scripts/` 바로 아래.
+- 스크립트: `Assets/1. Scripts/<시스템>/` (Map, Mining, UI, ScriptableObject, Save, Economy, Interaction, Item). 매니저류는 `1. Scripts/` 바로 아래.
 - 데이터 에셋(ScriptableObject): `Assets/3. Prefabs/ScriptableObject/` (`TestFloors.asset`, `TestBlockCatalog.asset`)
 - 타일 에셋: `Assets/4. Materials/Floor/...`
 - 폴더/파일 이름은 Unity 에디터에서 사용자가 직접 바꾼다. (이름 변경 시 `.meta`가 함께 따라가야 한다)
@@ -46,6 +46,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - `TileBreaker`(조준 + 채굴 입력 `Player/Aim`·`Player/Mine`) → `MiningController`(누르고 있는 시간 계산, 파괴) → `BlockBreakEffect`(균열 애니메이션). 맵 참조(타일맵, Floor)는 `TileBreaker`의 읽기 전용 프로퍼티로 다른 스크립트에 제공한다.
 - `BlockCatalog`(SO): 타일→블록 종류 매핑 + 곡괭이 단계별 채굴 시간표 + 광물 기본 가격표 + 광물 아이콘(`GetIcon`) + 화면 표시용 한글 이름(`GetDisplayName`). 값은 인스펙터에서 직접 관리한다 (코드에 기본값 채우기 기능을 두지 않는다).
 - 입력은 모두 PlayerInput 이벤트로 받는다. `Mouse.current`/`Keyboard.current` 직접 읽기는 쓰지 않는다 (예외: `IdleReturnToTitle`의 방치 감지).
+- `Inventory` (`Item/`) + `InventoryUI` + `InventorySlotUI` (`UI/`): 채굴 화면에 항상 보이는 소모 아이템 칸(씬에 고정 배치. 다이너마이트 칸은 토글로 Lv1~3 패널을 펼침, 눌러서 쓰는 6칸 `InventoryUI.slots` 순서 = `ItemTable.Consumables`). 칸 클릭 → `Inventory.TryUse`(하루 진행 중·광산 안·보유량 확인 → 효과 → 1개 소모 → `OnItemCountChanged`). 아이템별 효과는 `Inventory.ApplyEffect`에서 나뉜다: 보조배터리 → `LanternManager.RestoreSegments`, 에너지 음료·커피 → `BuffManager`(`Item/`, 지속 효과 배율을 `MiningController`·`PlayerManager`가 읽음), 다이너마이트 → `DynamiteThrower`(`Item/`, 던지기 애니메이션 → 범위 파괴는 `MiningController.BreakBlock`). 클로는 `PlayerManager.ClimbSpeed`가 `PlayerData.clawLevel`로 계산. 효과 수치는 `ItemCatalog`(SO, `GameManager.ItemCatalog`로 접근, 상점 때 가격 등 항목 추가). 인벤토리(칸·토글·펼친 패널) 위에서 누른 클릭은 `TileBreaker`가 채굴로 보지 않는다.
 - `PlayerInteractor` + `Interactable` (`Interaction/`): E키로 주변 트리거 영역을 찾아 실행. `CaveEntrance`(지상↔광산 이동), `Bed`(일차 종료).
 - `PlayerManager`: 좌우 이동, 벽타기(Shift), 앞/뒷모습 모델 전환과 Animator 파라미터 전달. 일차 종료 연출 중에는 입력이 멈춘다.
 - 시스템 간 연결은 `event Action` + `FindAnyObjectByType`로 느슨하게 연결되어 있다. 이 방식을 따를 것.
