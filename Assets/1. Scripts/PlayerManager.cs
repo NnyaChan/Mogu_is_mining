@@ -40,6 +40,11 @@ public class PlayerManager : MonoBehaviour
     static readonly int MineSpeedHash = Animator.StringToHash("MineSpeed"); //채굴 상태들의 Speed 배율 파라미터
     const string FrontMineName = "Front_Mine"; //앞모습 기본 채굴 상태·클립 이름 (아래 단계를 하나도 쓸 수 없을 때 사용)
     const string BackMineName = "Back_Mine";   //벽타기(뒷모습) 기본 채굴 상태·클립 이름
+    //다이너마이트 던지기 상태·클립 이름. Animator에 전환(transition)이 없어 코드가 직접 재생하고, 끝나면 대기 상태로 되돌린다.
+    const string FrontThrowName = "Front_Throw";
+    const string BackThrowName = "Back_Throw";
+    const string FrontIdleName = "Front_Idle";
+    const string BackIdleName = "Back_Idle";
 
     //채굴 애니메이션 한 단계. 채굴 시간이 maxTime(초) 이하이면 이 상태를 쓴다. 마지막 단계는 maxTime과 상관없이 그보다 느린 블록 전부.
     //상태 이름과 클립 이름이 같아야 한다 (클립 길이를 이름으로 찾는다).
@@ -199,6 +204,42 @@ public class PlayerManager : MonoBehaviour
     //일차 종료 연출(정산/암전) 중에는 입력을 받지 않고 멈춘다.
     public bool InputLocked => GameManager.Instance != null && !GameManager.Instance.IsPlaying;
 
+    //다이너마이트를 던지는 중 (던지기 시작 ~ 폭발). 이동·벽타기·상호작용 입력을 받지 않는다.
+    public bool IsThrowing { get; private set; }
+
+    //다이너마이트 던지기 애니메이션을 처음부터 재생하고, 끝날 때까지 이동을 멈춘다 (지상 = 앞모습, 벽타기 = 뒷모습).
+    //재생 시간(초)을 반환한다. 상태나 클립을 찾지 못하면 0 (바로 폭발). 끝나면 반드시 EndThrow를 부를 것.
+    public float BeginThrow()
+    {
+        IsThrowing = true;
+        mineHitsLeft = 0; //채굴 애니메이션 반복 중지
+
+        Animator animator = isClimb ? backAnimator : frontAnimator;
+        string state = isClimb ? BackThrowName : FrontThrowName;
+        if (animator == null || !animator.isActiveAndEnabled) return 0f;
+
+        int stateHash = Animator.StringToHash(state);
+        if (!animator.HasState(0, stateHash))
+        {
+            Debug.LogWarning($"[플레이어] {animator.runtimeAnimatorController.name} 컨트롤러에 던지기 상태({state})가 없습니다.");
+            return 0f;
+        }
+        animator.SetBool(IsMiningHash, false);
+        animator.Play(stateHash, 0, 0f);
+        return FindClipLength(animator, state);
+    }
+
+    //던지기가 끝났을 때(폭발 후) 호출한다. 이동 입력을 다시 받고, 애니메이션을 대기 상태로 되돌린다.
+    public void EndThrow()
+    {
+        if (!IsThrowing) return;
+        IsThrowing = false;
+
+        Animator animator = isClimb ? backAnimator : frontAnimator;
+        int idleHash = Animator.StringToHash(isClimb ? BackIdleName : FrontIdleName);
+        if (animator != null && animator.isActiveAndEnabled && animator.HasState(0, idleHash)) animator.Play(idleHash, 0, 0f);
+    }
+
     //벽타기 속도 = 기본 속도 × 클로 배율. 클로 단계는 PlayerData.clawLevel 기준이라 상위 단계가 하위 단계를 대신한다 (중첩 없음).
     //DebugMode로 단계를 바꿔도 바로 반영되도록 매번 읽는다. GameManager나 ItemCatalog가 없으면 배율 1.
     float ClimbSpeed
@@ -214,10 +255,10 @@ public class PlayerManager : MonoBehaviour
     void Update()
     {
         UpdateMineRepeat();
-        if (InputLocked)
+        if (InputLocked || IsThrowing) //일차 종료 연출 중, 다이너마이트 던지는 중
         {
             SetVelocity(0f, isClimb ? 0f : rigid.linearVelocity.y); //좌우로 미끄러지지 않게 멈춤 (낙하 중이면 중력은 유지)
-            UpdateAnimation(false, Vector2.zero); //대기 자세로
+            UpdateAnimation(false, Vector2.zero); //이동·채굴 파라미터를 끈다 (던지기 상태는 전환이 없어 영향 없음)
             return;
         }
 
@@ -264,6 +305,7 @@ public class PlayerManager : MonoBehaviour
         if (InputLocked) return;
         inputVec = context.ReadValue<Vector2>();
         climbTime = 0.5f;
+        if (IsThrowing) return; //던지는 중에는 입력만 기억하고 방향 전환·벽타기 시작은 하지 않는다 (끝나면 기억한 입력으로 바로 움직임)
         UpdateFacing();
         ClimbCheck(); //Shift를 먼저 누른 경우 방향키 입력 시점에 벽타기를 시작한다
     }
@@ -352,7 +394,7 @@ public class PlayerManager : MonoBehaviour
     //Shift와 방향키가 함께 눌려 있으면 벽타기를 시작한다. 두 키를 누르는 순서는 상관없다.
     public void ClimbCheck()
     {
-        if (InputLocked) return;
+        if (InputLocked || IsThrowing) return;
         if (climbAction == null || climbAction.ReadValue<float>() <= 0f || inputVec == Vector2.zero) return;
         if (backTilemap.WorldToCell(this.transform.position).y > generator.TopCellY) return; //지상(맵 최상단 위)에서는 벽타기를 시작할 수 없다
         if (!isClimb)

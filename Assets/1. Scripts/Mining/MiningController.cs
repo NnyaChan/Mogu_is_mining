@@ -23,6 +23,18 @@ public class MiningController : MonoBehaviour
     float elapsed;
     Vector3Int rejectedCell;
     bool hasRejected;
+    bool locked;
+
+    //외부 잠금 (다이너마이트를 던지는 중). 켜면 진행 중인 채굴을 바로 취소하고, 끌 때까지 새 채굴을 시작하지 않는다.
+    public bool Locked
+    {
+        get => locked;
+        set
+        {
+            locked = value;
+            if (locked && IsMining) Cancel("다이너마이트 사용");
+        }
+    }
 
     public bool IsMining { get; private set; }
     public Vector3Int LockedCell { get; private set; } //채굴 중인 칸. 조준(TileBreaker.TargetCell)이 이 칸에서 벗어나면 채굴이 리셋된다
@@ -55,6 +67,7 @@ public class MiningController : MonoBehaviour
         if (IsMining)
         {
             if (!playing) { Cancel("일차 종료"); return; }
+            if (locked) { Cancel("다이너마이트 사용"); return; }
             if (!pressed) { Cancel("채굴 버튼을 뗌"); return; }
             if (!InRange(LockedCell)) { Cancel("채굴 범위를 벗어남"); return; }
             if (frontTilemap.GetTile(LockedCell) == null) { Cancel("대상 블록이 사라짐"); return; }
@@ -80,7 +93,7 @@ public class MiningController : MonoBehaviour
 
         // ── 채굴 중이 아님: 시작 조건 확인 ──
         if (!pressed) { hasRejected = false; return; }
-        if (!playing) return;
+        if (!playing || locked) return;
 
         bool startInput = holdToContinue || breaker.MinePressedThisFrame;
         if (startInput) TryBegin(breaker.TargetCell);
@@ -154,6 +167,15 @@ public class MiningController : MonoBehaviour
         rejectedCell = cell;
         hasRejected = true;
         Debug.Log($"[채굴 거절] {reason}");
+    }
+
+    //외부에서 블록 하나를 바로 부순다 (다이너마이트). 종류·곡괭이 단계와 상관없이 부서지고,
+    //곡괭이로 캔 것과 똑같이 뒷배경 타일(그 칸의 층 기준)·파괴/획득 이벤트를 처리한다. 빈 칸이면 아무것도 안 하고 false.
+    public bool BreakBlock(Vector3Int cell)
+    {
+        if (frontTilemap.GetTile(cell) == null) return false;
+        BreakBlock(cell, floor.GetFloorIndex(generator.TopCellY - cell.y));
+        return true;
     }
 
     //실제 파괴 처리: 앞 타일을 지우고 그 층의 뒷배경 타일을 깐 뒤, 파괴/획득 이벤트를 보낸다.
