@@ -2419,6 +2419,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   blackoutSeconds: 1
   blockCatalog: {fileID: 11400000, guid: 8d1eb6918b47b8c47a29ef177d6b33b0, type: 2}
+  itemCatalog: {fileID: 11400000, guid: 0cba23de89bf1a245b9643d76ef1889b, type: 2}
   titleSceneName: StartScene
   rescueCost: 100
 --- !u!4 &1968059352

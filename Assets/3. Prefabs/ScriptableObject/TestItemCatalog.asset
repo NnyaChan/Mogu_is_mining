@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a466a1320efea2b4c8fd25fff24c7c77, type: 3}
+  m_Name: TestItemCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::ItemCatalog
+  clawClimbMultipliers:
+  - 1
+  - 1.1
+  - 1.2
+  - 1.3
+  batteryRestoreSegments: 3
+  energyDrinkDuration: 20
+  energyDrinkMiningSpeed: 1.2
+  coffeeDuration: 10
+  coffeeMoveSpeed: 1.2
+  dynamiteRadius: 030000000200000001000000000000000000000005000000040000000300000002000000000000000700000006000000050000000400000003000000
+  dynamiteSprites:
+  - {fileID: -5834854697590601168, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
+  - {fileID: -3829333022179973982, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
+  - {fileID: -391354162864622838, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
