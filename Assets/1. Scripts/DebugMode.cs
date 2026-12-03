@@ -14,21 +14,28 @@ public class DebugMode : MonoBehaviour
     [SerializeField] int money = 0;
     [SerializeField, Min(1)] int day = 1;
 
+    [Header("소모 아이템 보유량 (최대 보유량을 넘으면 잘림)")]
+    [Tooltip("순서: 다이너마이트 Lv1, Lv2, Lv3, 일회용 보조배터리, 에너지 음료, 커피")]
+    [SerializeField, Min(0)] int[] itemCounts = new int[6];
+
     [Header("랜턴")]
     [SerializeField, Min(0f)] float lanternRemaining = 0f; //남은 시간(초)
     [SerializeField] bool freezeLantern = false;           //켜면 광산 안에서도 랜턴이 닳지 않는다
 
     //마지막으로 동기화한 값. 인스펙터 값이 이것과 다르면 사용자가 바꾼 것으로 본다.
     int lastPickaxe, lastClaw, lastMoney, lastDay;
+    int[] lastItemCounts = new int[6];
     float lastLantern;
     bool lastFreeze;
     bool synced; //디버그 모드를 켠 뒤 처음 한 번은 실제 값을 가져오기만 한다
 
     LanternManager lantern;
+    Inventory inventory; //아이템 개수를 바꾸면 인벤토리 화면을 갱신시킨다
 
     void Awake()
     {
         lantern = FindAnyObjectByType<LanternManager>();
+        inventory = FindAnyObjectByType<Inventory>();
 
         //시작 화면을 거치지 않고 게임 씬을 바로 실행했으면 체크박스를 자동으로 켠다 (GameManager가 먼저 Awake된다)
         if (GameManager.Instance != null && GameManager.Instance.StartedWithoutTitle && !debugMode)
@@ -81,6 +88,15 @@ public class DebugMode : MonoBehaviour
                 Debug.Log($"[디버그] 일차 {data.day} → {day}");
                 data.day = day;
             }
+            for (int i = 0; i < ItemTable.Consumables.Length; i++)
+            {
+                if (itemCounts[i] == lastItemCounts[i]) continue;
+                string id = ItemTable.Consumables[i];
+                int before = data.GetItemCount(id);
+                int after = data.SetItemCount(id, itemCounts[i]);
+                Debug.Log($"[디버그] 아이템 {id} {before}개 → {after}개");
+                if (inventory != null) inventory.NotifyChanged(id);
+            }
         }
 
         if (lantern != null)
@@ -108,6 +124,12 @@ public class DebugMode : MonoBehaviour
             clawLevel = lastClaw = data.clawLevel;
             money = lastMoney = data.money;
             day = lastDay = data.day;
+            if (itemCounts == null || itemCounts.Length != ItemTable.Consumables.Length) itemCounts = new int[ItemTable.Consumables.Length];
+            if (lastItemCounts.Length != ItemTable.Consumables.Length) lastItemCounts = new int[ItemTable.Consumables.Length];
+            for (int i = 0; i < ItemTable.Consumables.Length; i++)
+            {
+                itemCounts[i] = lastItemCounts[i] = data.GetItemCount(ItemTable.Consumables[i]);
+            }
         }
 
         if (lantern != null)

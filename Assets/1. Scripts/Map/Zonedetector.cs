@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -22,6 +23,9 @@ public class ZoneDetector : MonoBehaviour
 
     //동굴 상호작용으로 광산에 들어와 있는가? (랜턴이 닳고 포인터가 켜지는 조건, 씬을 다시 불러오면 지상에서 시작)
     public bool InMine { get; private set; } = false;
+
+    //광산에 들어가거나 나올 때 (바뀐 InMine 값). InventoryUI가 광산을 나오면 다이너마이트 패널을 닫는 데 쓴다.
+    public event Action<bool> OnInMineChanged;
 
     //종료 시 판정용. 최상단 returnableRows줄 이내 또는 맵 밖이면 지상
     public Zone Zone => (Depth < returnableRows) ? Zone.Surface : Zone.Underground;
@@ -57,5 +61,6 @@ public class ZoneDetector : MonoBehaviour
         if (InMine == value) return;
         InMine = value;
         Debug.Log(InMine ? "[구역] 광산 진입 (랜턴 소모 시작)" : "[구역] 광산 밖으로 나옴 (랜턴 정지)");
+        OnInMineChanged?.Invoke(InMine);
     }
 }

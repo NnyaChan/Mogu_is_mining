@@ -24,6 +24,7 @@ public class TileBreaker : MonoBehaviour
 
     ZoneDetector zone; //광산 입장 상태 확인용 (포인터 표시 조건)
     MiningController miner; //포인터 색 판정용 (캘 수 있는 블록인가)
+    InventoryUI inventoryUI; //인벤토리(칸·토글·펼친 패널) 위에서 누른 클릭은 채굴로 보지 않는다
 
     //다른 스크립트가 읽는 참조 (읽기 전용)
     public GameObject Player => player;
@@ -54,6 +55,7 @@ public class TileBreaker : MonoBehaviour
     {
         zone = FindAnyObjectByType<ZoneDetector>();
         miner = FindAnyObjectByType<MiningController>();
+        inventoryUI = FindAnyObjectByType<InventoryUI>();
     }
 
     void Update()
@@ -109,6 +111,8 @@ public class TileBreaker : MonoBehaviour
     {
         if (context.started)
         {
+            //인벤토리(칸·토글·펼친 패널)를 누른 클릭이면 뒤의 블록을 캐지 않는다 (뗄 때까지 채굴 안 함)
+            if (inventoryUI != null && inventoryUI.IsPointerOver) return;
             minePressed = true;
             minePressedFrame = Time.frameCount;
         }
