@@ -6,6 +6,7 @@
 
 - [x] 5층 랜덤 맵 생성 (Tilemap, 층별 광물 min~max)
 - [x] 플레이어 좌우 이동, 벽타기(Shift, 파낸 공간 안에서만)
+- [x] 벽타기 시작 점프 (Shift + 위로만 시작(임시), `Back_Jump` 제자리 클립 + 코드 이동(`FixedUpdate`), 높이 `climbJumpHeight`·곡선 `climbJumpCurve`, 점프 중 이동·채굴·E키·다이너마이트 불가. 플레이 테스트 완료)
 - [x] 마우스 8방향 조준 + 포인터
 - [x] 누르고 있기 채굴, 곡괭이 단계별 채굴 시간표 (BlockCatalog)
 - [x] 채굴 균열 애니메이션

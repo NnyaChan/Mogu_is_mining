@@ -15,7 +15,7 @@ public class PlayerInteractor : MonoBehaviour
 
     public void Interact(InputAction.CallbackContext context)
     {
-        if (!context.performed || player.InputLocked || player.IsThrowing) return; //다이너마이트 던지는 중에는 동굴 이동 등 불가
+        if (!context.performed || player.InputLocked || player.IsThrowing || player.IsClimbJumping) return; //다이너마이트 던지는 중·벽타기 점프 중에는 동굴 이동 등 불가
 
         Collider2D hit = Physics2D.OverlapCircle(transform.position, interactRadius, interactableLayer);
         if (hit != null && hit.TryGetComponent(out Interactable interactable))

@@ -45,6 +45,14 @@ public class PlayerManager : MonoBehaviour
     const string BackThrowName = "Back_Throw";
     const string FrontIdleName = "Front_Idle";
     const string BackIdleName = "Back_Idle";
+    //벽타기 시작 점프 상태·클립 이름 (뒷모습 컨트롤러). 클립은 제자리에서 재생하고, 실제 위로 올라가는 이동은 코드가 한다.
+    //던지기처럼 Animator에 전환이 없어 코드가 직접 재생하고, 끝나면 Back_Idle로 되돌린다.
+    const string BackClimbJumpName = "Back_Jump";
+
+    //벽타기 시작 점프: 클립 길이(자동) 동안 climbJumpHeight만큼 위로 올라간다. 위가 막히면 거기서 멈춘다.
+    [Header("벽타기 시작 점프")]
+    [SerializeField] float climbJumpHeight = 1f; //올라가는 높이 (월드 단위, 1 = 한 칸). 곡선 값 1일 때의 높이
+    [SerializeField] AnimationCurve climbJumpCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f); //시간(0~1) → 높이 비율. 애니메이션 느낌에 맞춰 조절
 
     //채굴 애니메이션 한 단계. 채굴 시간이 maxTime(초) 이하이면 이 상태를 쓴다. 마지막 단계는 maxTime과 상관없이 그보다 느린 블록 전부.
     //상태 이름과 클립 이름이 같아야 한다 (클립 길이를 이름으로 찾는다).
@@ -82,6 +90,11 @@ public class PlayerManager : MonoBehaviour
     int mineStateHash;
     int mineHitsLeft; //남은 반복 횟수
     InputAction climbAction; //벽타기 키(Shift). 방향키 입력 시점에 눌림 상태를 확인한다
+
+    //벽타기 시작 점프 진행 상태
+    float climbJumpDuration; //클립 길이(초)
+    float climbJumpElapsed;
+    float climbJumpStartY;   //점프 시작 시 리지드바디 y
 
     void Start()
     {
@@ -211,6 +224,9 @@ public class PlayerManager : MonoBehaviour
     //다이너마이트를 던지는 중 (던지기 시작 ~ 폭발). 이동·벽타기·상호작용 입력을 받지 않는다.
     public bool IsThrowing { get; private set; }
 
+    //벽타기 시작 점프 중. 던지기처럼 이동·채굴·상호작용·다이너마이트 입력을 받지 않는다.
+    public bool IsClimbJumping { get; private set; }
+
     //다이너마이트 던지기 애니메이션을 처음부터 재생하고, 끝날 때까지 이동을 멈춘다 (지상 = 앞모습, 벽타기 = 뒷모습).
     //재생 시간(초)을 반환한다. 상태나 클립을 찾지 못하면 0 (바로 폭발). 끝나면 반드시 EndThrow를 부를 것.
     public float BeginThrow()
@@ -259,6 +275,8 @@ public class PlayerManager : MonoBehaviour
     void Update()
     {
         UpdateMineRepeat();
+        if (IsClimbJumping) return; //점프 이동은 FixedUpdate에서 처리
+
         if (InputLocked || IsThrowing) //일차 종료 연출 중, 다이너마이트 던지는 중
         {
             SetVelocity(0f, isClimb ? 0f : rigid.linearVelocity.y); //좌우로 미끄러지지 않게 멈춤 (낙하 중이면 중력은 유지)
@@ -309,7 +327,7 @@ public class PlayerManager : MonoBehaviour
         if (InputLocked) return;
         inputVec = context.ReadValue<Vector2>();
         climbTime = 0.5f;
-        if (IsThrowing) return; //던지는 중에는 입력만 기억하고 방향 전환·벽타기 시작은 하지 않는다 (끝나면 기억한 입력으로 바로 움직임)
+        if (IsThrowing || IsClimbJumping) return; //던지는 중·점프 중에는 입력만 기억하고 방향 전환·벽타기 시작은 하지 않는다 (끝나면 기억한 입력으로 바로 움직임)
         UpdateFacing();
         ClimbCheck(); //Shift를 먼저 누른 경우 방향키 입력 시점에 벽타기를 시작한다
     }
@@ -396,31 +414,97 @@ public class PlayerManager : MonoBehaviour
 
     //PlayerInput 이벤트: Player/Climbing (Move에서도 호출)
     //Shift와 방향키가 함께 눌려 있으면 벽타기를 시작한다. 두 키를 누르는 순서는 상관없다.
+    //(임시) 벽타기 시작은 위 방향 입력(y > 0)일 때만 된다. 시작하면 위로 뛰어오르는 점프를 먼저 한다.
     public void ClimbCheck()
     {
-        if (InputLocked || IsThrowing) return;
+        if (InputLocked || IsThrowing || IsClimbJumping) return;
         if (climbAction == null || climbAction.ReadValue<float>() <= 0f || inputVec == Vector2.zero) return;
         if (backTilemap.WorldToCell(this.transform.position).y > generator.TopCellY) return; //지상(맵 최상단 위)에서는 벽타기를 시작할 수 없다
         if (!isClimb)
         {
-            climbTime = 1f; //벽타기 시작 후 1초 동안은 바닥에 닿아도 벽타기가 끝나지 않는다
+            if (inputVec.y <= 0f) return; //(임시) 위 방향으로만 벽타기 시작
+            climbTime = 1f; //벽타기 시작 후 1초 동안은 바닥에 닿아도 벽타기가 끝나지 않는다 (점프가 있으면 점프가 끝난 뒤 다시 채운다)
             isClimb = true;
             SetClimbModel(true);
             rigid.gravityScale = 0;
             rigid.linearVelocity = Vector2.zero; //낙하 중에 시작해도 남은 속도로 흘러가지 않게
-            if (backTilemap.GetTile(backTilemap.WorldToCell(this.transform.position + (Vector3)inputVec)) != null)
-            {
-                //시작할 때 파낸 칸 쪽으로 살짝 붙여주는 순간이동 (리지드바디 위치로 옮겨야 보간과 어긋나지 않는다)
-                rigid.position += inputVec * speed * 0.3f;
-            }
             Debug.Log("[플레이어] 벽타기 시작");
+            BeginClimbJump();
         }
+    }
+
+    //벽타기 시작 점프: 제자리 점프 애니메이션을 재생하고, 클립 길이 동안 코드가 위로 올린다.
+    //상태나 클립을 찾지 못하면 점프 없이 바로 벽타기.
+    void BeginClimbJump()
+    {
+        if (backAnimator == null || !backAnimator.isActiveAndEnabled) return;
+        int stateHash = Animator.StringToHash(BackClimbJumpName);
+        if (!backAnimator.HasState(0, stateHash))
+        {
+            Debug.LogWarning($"[플레이어] {backAnimator.runtimeAnimatorController.name} 컨트롤러에 점프 상태({BackClimbJumpName})가 없어 점프 없이 벽타기를 시작합니다.");
+            return;
+        }
+        float length = FindClipLength(backAnimator, BackClimbJumpName);
+        if (length <= 0f) return;
+
+        IsClimbJumping = true;
+        climbJumpDuration = length;
+        climbJumpElapsed = 0f;
+        climbJumpStartY = rigid.position.y;
+        mineHitsLeft = 0; //채굴 애니메이션 반복 중지 (채굴 자체는 MiningController가 IsClimbJumping을 보고 취소)
+        backAnimator.SetBool(IsMiningHash, false);
+        backAnimator.Play(stateHash, 0, 0f);
+        Debug.Log($"[플레이어] 벽타기 점프 시작 ({length:F2}초, 높이 {climbJumpHeight})");
+    }
+
+    void FixedUpdate()
+    {
+        if (IsClimbJumping) UpdateClimbJump();
+    }
+
+    //점프 진행 (물리 스텝마다): 곡선에 따른 목표 높이까지 세로 속도로 올린다. 위 칸이 막혀 갈 수 없으면 그 자리에 멈춘다 (애니메이션은 끝까지 재생).
+    //속도 = 남은 거리 ÷ 물리 스텝 시간이라 다음 스텝에 정확히 목표 높이에 닿는다.
+    //(Update에서 프레임 시간으로 나누면 물리 스텝이 프레임보다 길 때 목표를 몇 배씩 지나쳐 위아래로 튀며 발산한다)
+    void UpdateClimbJump()
+    {
+        //지난 스텝에서 끝 높이로 가는 속도를 줬으면, 이번 스텝에 끝낸다 (마지막 이동이 0으로 지워지지 않게)
+        if (climbJumpElapsed >= climbJumpDuration)
+        {
+            EndClimbJump();
+            return;
+        }
+
+        float step = Time.fixedDeltaTime;
+        climbJumpElapsed += step;
+        float t = Mathf.Clamp01(climbJumpElapsed / climbJumpDuration);
+        float targetY = climbJumpStartY + climbJumpHeight * climbJumpCurve.Evaluate(t);
+        float dy = targetY - rigid.position.y;
+
+        float vy = 0f;
+        if (Mathf.Abs(dy) > 0.0001f && CanClimbTo(rigid.position + new Vector2(0f, dy)))
+        {
+            vy = dy / step;
+        }
+        SetVelocity(0f, vy);
+    }
+
+    //점프 끝: 벽타기 상태로 이어간다 (대기 애니메이션, 바닥 판정 유예 다시 채움).
+    void EndClimbJump()
+    {
+        if (!IsClimbJumping) return;
+        IsClimbJumping = false;
+        SetVelocity(0f, 0f);
+        climbTime = 1f;
+        int idleHash = Animator.StringToHash(BackIdleName);
+        if (backAnimator != null && backAnimator.isActiveAndEnabled && backAnimator.HasState(0, idleHash)) backAnimator.Play(idleHash, 0, 0f);
+        Debug.Log("[플레이어] 벽타기 점프 끝");
     }
 
     //벽타기를 끝내고 일반 상태(앞모습, 중력 1)로 되돌린다.
     void ExitClimb()
     {
         if (!isClimb) return;
+        IsClimbJumping = false; //점프 도중 순간이동(구조 등)으로 끝나는 경우
         isClimb = false;
         SetClimbModel(false);
         rigid.gravityScale = 1;

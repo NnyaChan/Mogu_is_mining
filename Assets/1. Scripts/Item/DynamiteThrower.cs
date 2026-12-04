@@ -44,6 +44,11 @@ public class DynamiteThrower : MonoBehaviour
             Debug.LogWarning("[다이너마이트] 씬에서 PlayerManager / MiningController / RandomMapGenerator / TileBreaker를 찾지 못해 사용할 수 없습니다.");
             return false;
         }
+        if (player.IsClimbJumping)
+        {
+            Debug.Log("[다이너마이트] 벽타기 점프 중이라 사용할 수 없음");
+            return false;
+        }
         ItemCatalog catalog = GameManager.Instance != null ? GameManager.Instance.ItemCatalog : null;
         if (catalog == null)
         {

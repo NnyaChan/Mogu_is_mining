@@ -18,6 +18,9 @@ public class MiningController : MonoBehaviour
     Transform player;
     Floor floor;
     BuffManager buffs; //에너지 음료 효과 (없으면 배율 1)
+    PlayerManager playerManager; //벽타기 시작 점프 중에는 채굴 불가
+
+    bool ClimbJumping => playerManager != null && playerManager.IsClimbJumping;
 
     float duration;
     float elapsed;
@@ -56,6 +59,7 @@ public class MiningController : MonoBehaviour
         player = breaker.Player.transform;
         floor = breaker.Floor;
         buffs = FindAnyObjectByType<BuffManager>();
+        playerManager = FindAnyObjectByType<PlayerManager>();
     }
 
     void Update()
@@ -68,6 +72,7 @@ public class MiningController : MonoBehaviour
         {
             if (!playing) { Cancel("일차 종료"); return; }
             if (locked) { Cancel("다이너마이트 사용"); return; }
+            if (ClimbJumping) { Cancel("벽타기 점프"); return; }
             if (!pressed) { Cancel("채굴 버튼을 뗌"); return; }
             if (!InRange(LockedCell)) { Cancel("채굴 범위를 벗어남"); return; }
             if (frontTilemap.GetTile(LockedCell) == null) { Cancel("대상 블록이 사라짐"); return; }
@@ -93,7 +98,7 @@ public class MiningController : MonoBehaviour
 
         // ── 채굴 중이 아님: 시작 조건 확인 ──
         if (!pressed) { hasRejected = false; return; }
-        if (!playing || locked) return;
+        if (!playing || locked || ClimbJumping) return;
 
         bool startInput = holdToContinue || breaker.MinePressedThisFrame;
         if (startInput) TryBegin(breaker.TargetCell);

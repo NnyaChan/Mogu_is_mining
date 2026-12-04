@@ -48,7 +48,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - 입력은 모두 PlayerInput 이벤트로 받는다. `Mouse.current`/`Keyboard.current` 직접 읽기는 쓰지 않는다 (예외: `IdleReturnToTitle`의 방치 감지).
 - `Inventory` (`Item/`) + `InventoryUI` + `InventorySlotUI` (`UI/`): 채굴 화면에 항상 보이는 소모 아이템 칸(씬에 고정 배치. 다이너마이트 칸은 토글로 Lv1~3 패널을 펼침, 눌러서 쓰는 6칸 `InventoryUI.slots` 순서 = `ItemTable.Consumables`). 칸 클릭 → `Inventory.TryUse`(하루 진행 중·광산 안·보유량 확인 → 효과 → 1개 소모 → `OnItemCountChanged`). 아이템별 효과는 `Inventory.ApplyEffect`에서 나뉜다: 보조배터리 → `LanternManager.RestoreSegments`, 에너지 음료·커피 → `BuffManager`(`Item/`, 지속 효과 배율을 `MiningController`·`PlayerManager`가 읽음), 다이너마이트 → `DynamiteThrower`(`Item/`, 던지기 애니메이션 → 범위 파괴는 `MiningController.BreakBlock`). 클로는 `PlayerManager.ClimbSpeed`가 `PlayerData.clawLevel`로 계산. 효과 수치는 `ItemCatalog`(SO, `GameManager.ItemCatalog`로 접근, 상점 때 가격 등 항목 추가). 인벤토리(칸·토글·펼친 패널) 위에서 누른 클릭은 `TileBreaker`가 채굴로 보지 않는다.
 - `PlayerInteractor` + `Interactable` (`Interaction/`): E키로 주변 트리거 영역을 찾아 실행. `CaveEntrance`(지상↔광산 이동), `Bed`(일차 종료).
-- `PlayerManager`: 좌우 이동, 벽타기(Shift), 앞/뒷모습 모델 전환과 Animator 파라미터 전달. 일차 종료 연출 중에는 입력이 멈춘다.
+- `PlayerManager`: 좌우 이동, 벽타기(Shift), 앞/뒷모습 모델 전환과 Animator 파라미터 전달. 일차 종료 연출 중에는 입력이 멈춘다. 벽타기 진입 시 점프(`IsClimbJumping`: `Back_Jump` 제자리 클립 + 코드가 위로 이동, 그동안 이동·채굴·E키·다이너마이트 불가).
 - 시스템 간 연결은 `event Action` + `FindAnyObjectByType`로 느슨하게 연결되어 있다. 이 방식을 따를 것.
 
 ## Unity 작업 방식
