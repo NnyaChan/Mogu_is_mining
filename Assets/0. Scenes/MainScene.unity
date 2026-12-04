@@ -12646,6 +12646,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlockBreakEffect
   effectPrefab: {fileID: 1505719662903318414, guid: 7537dc9b958d3df4ebf2da5d12a260c2, type: 3}
   stateName: 
+  breakParticlePrefab: {fileID: 0}
 --- !u!1 &1734913291
 GameObject:
   m_ObjectHideFlags: 0

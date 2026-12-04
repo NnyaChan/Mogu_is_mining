@@ -8,6 +8,8 @@ public class BlockBreakEffect : MonoBehaviour
     [SerializeField] GameObject effectPrefab; //Break_Animation 프리팹
     [Tooltip("비워두면 Animator의 기본 상태를 자동으로 사용. 동작하지 않으면 Animator 창의 상태 이름을 적을 것")]
     [SerializeField] string stateName = "";
+    [Tooltip("블록이 부서지는 순간 그 칸에서 한 번 재생할 파티클 프리팹 (Effect). 비워두면 재생하지 않는다")]
+    [SerializeField] GameObject breakParticlePrefab;
 
     MiningController mining;
     Tilemap frontTilemap;
@@ -67,7 +69,28 @@ public class BlockBreakEffect : MonoBehaviour
         Apply(0f);
     }
 
-    void OnBroken(Vector3Int cell) { Hide(); }
+    void OnBroken(Vector3Int cell)
+    {
+        Hide();
+        PlayBreakParticle(cell);
+    }
+
+    //부서진 칸 중앙에 파티클을 하나 만들어 한 번 재생하고, 다 끝나면 지운다.
+    //다이너마이트로 여러 칸이 동시에 부서져도 칸마다 하나씩 나온다.
+    void PlayBreakParticle(Vector3Int cell)
+    {
+        if (breakParticlePrefab == null) return;
+
+        GameObject obj = Instantiate(breakParticlePrefab, frontTilemap.GetCellCenterWorld(cell), Quaternion.identity);
+        float lifetime = 0f;
+        foreach (ParticleSystem ps in obj.GetComponentsInChildren<ParticleSystem>())
+        {
+            ParticleSystem.MainModule main = ps.main;
+            lifetime = Mathf.Max(lifetime, main.startDelay.constantMax + main.duration + main.startLifetime.constantMax);
+            ps.Play(); //Play On Awake가 꺼져 있어도 재생되도록
+        }
+        Destroy(obj, lifetime > 0f ? lifetime : 2f);
+    }
 
     void Hide() { effect.SetActive(false); }
 

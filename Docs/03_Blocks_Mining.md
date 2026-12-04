@@ -29,6 +29,7 @@
 - 취소 조건: 버튼을 뗌 / 범위 이탈 / 대상 블록이 사라짐 / 조준 칸이 바뀜(이후 새 칸에서 재시작) / 일차 종료
 - 파괴 시: 앞 타일 제거 + 그 칸에 해당 층의 뒷배경 타일 설치 (벽타기 가능 공간이 됨)
 - 진행도에 맞춰 균열 애니메이션 표시 (`BlockBreakEffect`, 프리팹 `Break_Animation`)
+- 블록이 부서지는 순간 그 칸에서 파편 파티클 한 번 재생 (`BlockBreakEffect.breakParticlePrefab`, 프리팹 `Effect`). 다이너마이트로 부서지는 칸에도 칸마다 나온다
 - 이벤트: `OnMiningStarted(cell, duration)`, `OnMiningCancelled`, `OnBlockBroken(cell)`
 
 ## 곡괭이 (도구)

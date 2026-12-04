@@ -100,6 +100,10 @@ public class PlayerManager : MonoBehaviour
         }
         frontAnimator = frontModel.GetComponentInChildren<Animator>(true);
         backAnimator = backModel.GetComponentInChildren<Animator>(true);
+        //벽타기 전환으로 모델이 애니메이션 도중에 꺼질 때 파츠를 기본 자세로 되돌린다.
+        //(안 하면 중간 자세가 남은 채로 다시 켜지면서 그 자세가 새 기본값으로 기록되어 파츠 위치가 어긋난다. 인스펙터에 없는 설정)
+        if (frontAnimator != null) frontAnimator.writeDefaultValuesOnDisable = true;
+        if (backAnimator != null) backAnimator.writeDefaultValuesOnDisable = true;
         SetClimbModel(false);
         ApplyFlip(); //시작 방향도 같은 규칙으로 맞춘다 (뒷모습 모델의 반대 반전 포함)
 
