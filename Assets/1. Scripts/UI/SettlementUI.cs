@@ -5,12 +5,15 @@ using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 //핸드폰 정산 화면. 오늘 획득한 광물을 스크롤 목록(광물 한 종류 = SettlementSlotUI 한 칸)으로 보여주고,
+//목록 맨 위에는 오늘 번 총 골드 칸을 광물이 없어도 항상 넣는다.
 //넘어가기 버튼을 누를 때까지 기다린다. 넘어가기 후에는 화면을 띄운 채 '저장 중'을 표시하고, 저장이 끝나면 GameManager가 Hide로 닫는다.
 //GameManager가 일차 종료 때 찾아서 쓴다. 씬에 없거나 연결이 빠져 있으면 정산은 화면 없이 처리된다.
 public class SettlementUI : MonoBehaviour
 {
     [SerializeField] GameObject panel;                 //정산 화면 전체 (평소엔 꺼 둠)
     [SerializeField] SettlementSlotUI slotPrefab;      //광물 한 칸 프리팹
+    [SerializeField] SettlementSlotUI totalSlotPrefab; //선택: 맨 위 총 골드 칸 프리팹. 비우면 광물 칸 프리팹을 같이 쓴다
+    [SerializeField] Sprite goldIcon;                  //선택: 총 골드 칸 아이콘
     [SerializeField] Transform content;                //Scroll View의 Content (Vertical/Grid Layout Group 권장)
     [SerializeField] GameObject emptyMessage;          //선택: 오늘 캔 광물이 없을 때 보여줄 오브젝트
     [SerializeField] TMP_Text totalText;               //선택: 합계 / 소지금
@@ -96,6 +99,10 @@ public class SettlementUI : MonoBehaviour
         }
         else
         {
+            //맨 위: 총 골드 칸 (광물이 없어도 항상)
+            SettlementSlotUI totalSlot = Instantiate(totalSlotPrefab != null ? totalSlotPrefab : slotPrefab, content);
+            totalSlot.SetupTotal(report.Total, goldIcon);
+
             foreach (SettlementLine line in report.lines)
             {
                 SettlementSlotUI slot = Instantiate(slotPrefab, content);
@@ -104,7 +111,7 @@ public class SettlementUI : MonoBehaviour
         }
 
         if (emptyMessage != null) emptyMessage.SetActive(report.lines.Count == 0);
-        Debug.Log($"[정산] 목록 표시: {report.lines.Count}종");
+        Debug.Log($"[정산] 목록 표시: 총 골드 {report.Total}G + 광물 {report.lines.Count}종");
     }
 
     //이전에 만든 칸(그리고 Content 안에 놓아 둔 견본 칸)을 지운다

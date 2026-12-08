@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 //정산 화면의 광물 한 칸. (정산 슬롯 프리팹 루트에 붙인다)
 //광물 아이콘, 이름, 획득 수량(x200)을 표시한다. 목록은 SettlementUI가 만든다.
+//목록 맨 위의 총 골드 칸도 같은 컴포넌트를 쓴다 (SetupTotal).
 public class SettlementSlotUI : MonoBehaviour
 {
     [Header("표시")]
@@ -13,6 +14,8 @@ public class SettlementSlotUI : MonoBehaviour
 
     [Header("형식")]
     [SerializeField] string countFormat = "x{0}"; //{0} 자리에 수량
+    [SerializeField] string totalName = "총 골드";  //총 골드 칸 이름
+    [SerializeField] string totalFormat = "{0}G";   //총 골드 칸 금액. {0} 자리에 오늘 번 골드 합계
 
     //목록이 만들어질 때 SettlementUI가 호출한다.
     public void Setup(SettlementLine line)
@@ -26,6 +29,20 @@ public class SettlementSlotUI : MonoBehaviour
             iconImage.enabled = line.icon != null; //아이콘이 비어 있으면 흰 사각형 대신 숨긴다
             iconImage.preserveAspect = true;
             if (line.icon == null) Debug.LogWarning($"[정산] {BlockCatalog.GetDisplayName(line.type)} 아이콘이 BlockCatalog에 없습니다.");
+        }
+    }
+
+    //목록 맨 위 총 골드 칸. gold: 오늘 번 골드 합계, icon: 없으면 아이콘 자리를 숨긴다
+    public void SetupTotal(int gold, Sprite icon)
+    {
+        if (nameText != null) nameText.text = totalName;
+        if (countText != null) countText.text = string.Format(totalFormat, gold);
+
+        if (iconImage != null)
+        {
+            iconImage.sprite = icon;
+            iconImage.enabled = icon != null;
+            iconImage.preserveAspect = true;
         }
     }
 }
