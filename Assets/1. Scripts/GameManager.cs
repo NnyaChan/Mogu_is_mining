@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -87,10 +88,23 @@ public class GameManager : MonoBehaviour
         if (settlementUI != null) yield return settlementUI.Show(report, Data.money);
         Settlement.Apply(Data, report);
 
-        //일차 종료 시 자동저장 (침대 취침, 랜턴 소진 모두). 정산 화면에 "저장 중"을 띄운 채 저장한다.
+        //인터넷 상점 (밤 흐름: 정산 → 상점 → 저장). 산 물건은 배송 대기 목록에 들어가 다음 날 시작 때 지급된다.
+        //상점 화면이 씬에 없거나 연결이 빠져 있으면 건너뛴다.
+        //"저장 중"은 상점 화면에 표시한다. 정산 화면은 넘어가기를 누르면 스스로 닫히므로, 상점이 없으면 "저장 중" 없이 저장한다.
+        ISavingIndicator lastScreen = null;
+        ShopUI shopUI = FindAnyObjectByType<ShopUI>(FindObjectsInactive.Include);
+        if (shopUI != null && shopUI.IsReady)
+        {
+            yield return shopUI.Show(Data, itemCatalog);
+            lastScreen = shopUI;
+        }
+        else if (shopUI != null) Debug.LogError("[상점] ShopUI의 panel / nextButton / slotPrefab / content 중 연결되지 않은 것이 있어 상점을 건너뜁니다.");
+
+        //일차 종료 시 자동저장 (침대 취침, 랜턴 소진 모두). 마지막 화면에 "저장 중"을 띄운 채 저장한다.
         Data.day++;
-        yield return SaveRoutine(settlementUI);
+        yield return SaveRoutine(lastScreen);
         if (settlementUI != null) settlementUI.Hide();
+        if (shopUI != null) shopUI.Hide();
 
         //암전 연출 (애니메이션 + 까마귀). 씬에 BlackoutFader가 없으면 바로 재로드한다.
         BlackoutFader fader = FindAnyObjectByType<BlackoutFader>();
@@ -101,13 +115,13 @@ public class GameManager : MonoBehaviour
 
     //저장에 성공할 때까지 반복한다. 실패하면 저장 실패 팝업을 띄우고 다시 시도 버튼을 기다린다.
     //팝업이 씬에 없거나 연결이 빠져 있으면 기다릴 방법이 없어 저장하지 못한 채 넘어간다.
-    IEnumerator SaveRoutine(SettlementUI settlementUI)
+    IEnumerator SaveRoutine(ISavingIndicator savingScreen)
     {
         while (true)
         {
-            if (settlementUI != null) yield return settlementUI.ShowSaving();
+            if (savingScreen != null) yield return savingScreen.ShowSaving();
             bool saved = SaveSystem.Save(Data, IsDebugSession);
-            if (settlementUI != null) settlementUI.HideSaving();
+            if (savingScreen != null) savingScreen.HideSaving();
             if (saved) yield break;
 
             SaveFailPopup popup = FindAnyObjectByType<SaveFailPopup>(FindObjectsInactive.Include);
@@ -160,12 +174,32 @@ public class GameManager : MonoBehaviour
         Debug.Log($"[획득] {type} +1 (오늘 {Data.GetMineralCount(type)}개)");
     }
 
+    //전날 밤 상점에서 주문한 물건 지급 (게임 씬이 열릴 때. 풍선 배송 연출은 추후).
+    //지급은 메모리에서만 일어나고 저장은 이날 밤에 된다. 하루 도중 타이틀로 나가면 저장된 배송 대기 목록이 남아 있어 다음에 다시 지급된다.
+    void DeliverOrders()
+    {
+        if (Data.pendingOrders.Count == 0) return;
+        List<ItemStack> delivered = Shop.Deliver(Data);
+
+        //인벤토리 칸은 이 시점보다 먼저(OnEnable) 개수를 읽었으므로 다시 갱신시킨다
+        Inventory inventory = FindAnyObjectByType<Inventory>();
+        if (inventory == null) return;
+        foreach (ItemStack s in delivered)
+        {
+            if (ItemTable.IsConsumable(s.id)) inventory.NotifyChanged(s.id);
+        }
+    }
+
     //씬이 로드될 때마다 호출된다. Awake에서 구독하므로 게임 첫 씬에서도 Start보다 먼저 한 번 호출된다.
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         //새 씬의 MiningController에 연결한다. 이전 씬의 MiningController는 파괴되어 구독이 함께 사라진다
         MiningController mining = FindAnyObjectByType<MiningController>();
-        if (mining != null) mining.OnBlockMined += OnBlockMined;
+        if (mining != null)
+        {
+            mining.OnBlockMined += OnBlockMined;
+            DeliverOrders();
+        }
 
         State = GameState.Playing;
         Debug.Log($"[{Day}일차 시작]");

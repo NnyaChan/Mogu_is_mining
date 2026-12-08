@@ -77,10 +77,20 @@ public class PlayerData
         return count;
     }
 
-    //클로는 +1 → +2 → +3 순서로만 구입 가능하다.
-    public bool CanBuyClaw(int level)
+    //배송 대기 중인 개수 (상점 주문, 다음 날 아침 도착)
+    public int GetPendingCount(string id)
     {
-        return level == clawLevel + 1 && level <= MaxClawLevel;
+        ItemStack stack = pendingOrders.Find(s => s.id == id);
+        return stack != null ? stack.count : 0;
+    }
+
+    //배송 대기 목록에 하나 더한다
+    public void AddPendingOrder(string id, int amount = 1)
+    {
+        if (amount <= 0) return;
+        ItemStack stack = pendingOrders.Find(s => s.id == id);
+        if (stack == null) pendingOrders.Add(new ItemStack { id = id, count = amount });
+        else stack.count += amount;
     }
 
     //불러온 값이 범위를 벗어났거나 비어 있으면 보정한다.
@@ -101,6 +111,6 @@ public class PlayerData
             || !Enum.TryParse(s.id, out BlockType t) || t == BlockType.Soil); //알 수 없는 이름/흙은 버림
 
         if (pendingOrders == null) pendingOrders = new List<ItemStack>();
-        pendingOrders.RemoveAll(s => s == null || string.IsNullOrEmpty(s.id) || s.count <= 0);
+        pendingOrders.RemoveAll(s => s == null || !ItemTable.IsKnown(s.id) || s.count <= 0); //알 수 없는 주문은 버림
     }
 }

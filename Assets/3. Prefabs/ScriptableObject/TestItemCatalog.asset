@@ -23,7 +23,74 @@ MonoBehaviour:
   coffeeDuration: 10
   coffeeMoveSpeed: 1.2
   dynamiteRadius: 030000000200000001000000000000000000000005000000040000000300000002000000000000000700000006000000050000000400000003000000
-  dynamiteSprites:
-  - {fileID: -5834854697590601168, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
-  - {fileID: -3829333022179973982, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
-  - {fileID: -391354162864622838, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
+  shopItems:
+  - id: pickaxe_2
+    displayName: "\uB3CC \uACE1\uAD2D\uC774"
+    icon: {fileID: -3353275440016454690, guid: 5f5fe1341e8ee754c9bae25484451f32, type: 3}
+    price: 5
+    description: 
+  - id: pickaxe_3
+    displayName: "\uACE1\uAD2D\uC774 Lv3"
+    icon: {fileID: -5740849336097644512, guid: 174a68c0281a70d4ab92966e25e13a35, type: 3}
+    price: 25
+    description: 
+  - id: pickaxe_4
+    displayName: "\uACE1\uAD2D\uC774 Lv4"
+    icon: {fileID: -4290832484743121260, guid: a5b416c498021744ba7f30690c8b6c1f, type: 3}
+    price: 75
+    description: 
+  - id: pickaxe_5
+    displayName: "\uACE1\uAD2D\uC774 Lv5"
+    icon: {fileID: 6711210546202297889, guid: a8cbefa7b10afca458429fd14e3d60bb, type: 3}
+    price: 150
+    description: 
+  - id: pickaxe_6
+    displayName: "\uB9C8\uBC95\uBD09"
+    icon: {fileID: 2982028166023356043, guid: b023cf38f9e3df842b978eba2955053a, type: 3}
+    price: 500
+    description: 
+  - id: claw_1
+    displayName: "\uD074\uB85C +1"
+    icon: {fileID: 8128506954869162290, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
+    price: 50
+    description: 
+  - id: claw_2
+    displayName: "\uD074\uB85C +2"
+    icon: {fileID: -5635811073146980540, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
+    price: 100
+    description: 
+  - id: claw_3
+    displayName: "\uD074\uB85C +3"
+    icon: {fileID: -902107286330457406, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
+    price: 150
+    description: 
+  - id: dynamite_1
+    displayName: "\uB2E4\uC774\uB108\uB9C8\uC774\uD2B8 Lv1"
+    icon: {fileID: -831449396580748583, guid: c613416689cf7f94ab5dc2ee6f5ef202, type: 3}
+    price: 2
+    description: 
+  - id: dynamite_2
+    displayName: "\uB2E4\uC774\uB108\uB9C8\uC774\uD2B8 Lv2"
+    icon: {fileID: -6358712009512407886, guid: ff365b5fbae53ef4aaccc3e2b84df29b, type: 3}
+    price: 15
+    description: 
+  - id: dynamite_3
+    displayName: "\uB2E4\uC774\uB108\uB9C8\uC774\uD2B8 Lv3"
+    icon: {fileID: -2784297821070109299, guid: 788f3d24cdc4b1248b22775582a8f971, type: 3}
+    price: 50
+    description: 
+  - id: battery
+    displayName: "\uC77C\uD68C\uC6A9 \uBCF4\uC870\uBC30\uD130\uB9AC"
+    icon: {fileID: 6899610569925879148, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
+    price: 50
+    description: 
+  - id: energy_drink
+    displayName: "\uC5D0\uB108\uC9C0 \uC74C\uB8CC"
+    icon: {fileID: 8891445695762867093, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
+    price: 30
+    description: 
+  - id: coffee
+    displayName: "\uCEE4\uD53C"
+    icon: {fileID: -280828581423697849, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
+    price: 20
+    description: 

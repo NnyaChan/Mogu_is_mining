@@ -35,7 +35,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 
 ## 아키텍처 요약
 
-- `GameManager`: 싱글톤 + DontDestroyOnLoad. 상태(Playing/Ending), `PlayerData` 보유(일차 `Day` 포함), 하루 종료 → (지하면 조난 패널티) → 정산 → Day+1 → 자동저장(정산 화면에 "저장 중", 실패 시 `SaveFailPopup`으로 다시 시도) → 암전(`BlackoutFader`, 다 어두워지면 `CrowFlyby` 까마귀) → 씬 재로드. 구출비용은 `rescueCost`. 수동 저장/불러오기 키는 없다.
+- `GameManager`: 싱글톤 + DontDestroyOnLoad. 상태(Playing/Ending), `PlayerData` 보유(일차 `Day` 포함), 하루 종료 → (지하면 조난 패널티) → 정산 → 상점 → Day+1 → 자동저장(상점 화면에 "저장 중", 실패 시 `SaveFailPopup`으로 다시 시도) → 암전(`BlackoutFader`, 다 어두워지면 `CrowFlyby` 까마귀) → 씬 재로드. 구출비용은 `rescueCost`. 수동 저장/불러오기 키는 없다.
 - `PlayerData` / `SaveSystem` / `ItemTable` (`Save/`): 세이브 대상 데이터, JSON 저장·불러오기(슬롯별 `persistentDataPath/saves/slot_{번호}.json`, 지금 슬롯은 `SaveSystem.CurrentSlot`. 슬롯 이름·저장 시각도 `PlayerData`에 저장), 소모 아이템 ID·최대 보유량. 곡괭이 단계는 `PlayerData.pickaxeLevel`이 기준.
 - `TitleMenu` + `SaveSlotList` + `SaveSlotUI` + `SaveNamePopup` + `SaveDeletePopup` (`UI/`): 시작 화면(`StartScene`). 이어하기 → 슬롯 목록(이름/일차/저장 날짜. 이름은 생성 때만 정하고 변경 없음, 삭제 모드 → 확인 창 → `SaveSystem.DeleteSlot`) → 고른 슬롯으로 `MainScene` 시작. 새로하기 → 이름 입력 창 → `SaveSystem.CreateSlot(이름)`으로 새 슬롯 생성 후 시작 (비우면 파일N).
 - `DebugMode`: 체크박스를 켜면 플레이 중 인스펙터에서 PlayerData·랜턴 값을 실시간 조정. 켠 실행은 `GameManager.IsDebugSession`이 되어 저장이 `save_debug.json`으로만 간다 (슬롯 파일 보호). 시작 화면을 거치지 않고 `MainScene`을 바로 실행하면 자동으로 켜진다 (`GameManager.StartedWithoutTitle`).
@@ -47,6 +47,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - `BlockCatalog`(SO): 타일→블록 종류 매핑 + 곡괭이 단계별 채굴 시간표 + 광물 기본 가격표 + 광물 아이콘(`GetIcon`) + 화면 표시용 한글 이름(`GetDisplayName`). 값은 인스펙터에서 직접 관리한다 (코드에 기본값 채우기 기능을 두지 않는다).
 - 입력은 모두 PlayerInput 이벤트로 받는다. `Mouse.current`/`Keyboard.current` 직접 읽기는 쓰지 않는다 (예외: `IdleReturnToTitle`의 방치 감지).
 - `Inventory` (`Item/`) + `InventoryUI` + `InventorySlotUI` (`UI/`): 채굴 화면에 항상 보이는 소모 아이템 칸(씬에 고정 배치. 다이너마이트 칸은 토글로 Lv1~3 패널을 펼침, 눌러서 쓰는 6칸 `InventoryUI.slots` 순서 = `ItemTable.Consumables`). 칸 클릭 → `Inventory.TryUse`(하루 진행 중·광산 안·보유량 확인 → 효과 → 1개 소모 → `OnItemCountChanged`). 아이템별 효과는 `Inventory.ApplyEffect`에서 나뉜다: 보조배터리 → `LanternManager.RestoreSegments`, 에너지 음료·커피 → `BuffManager`(`Item/`, 지속 효과 배율을 `MiningController`·`PlayerManager`가 읽음), 다이너마이트 → `DynamiteThrower`(`Item/`, 던지기 애니메이션 → 범위 파괴는 `MiningController.BreakBlock`). 클로는 `PlayerManager.ClimbSpeed`가 `PlayerData.clawLevel`로 계산. 효과 수치는 `ItemCatalog`(SO, `GameManager.ItemCatalog`로 접근, 상점 때 가격 등 항목 추가). 인벤토리(칸·토글·펼친 패널) 위에서 누른 클릭은 `TileBreaker`가 채굴로 보지 않는다.
+- `Shop` (`Economy/`) + `ShopUI` + `ShopSlotUI` (`UI/`): 정산 다음에 여는 인터넷 상점. 품목은 `ItemCatalog.shopItems`(목록 순서 = 화면 순서). 1개씩 구매, 소지금 이하만, 곡괭이·클로는 다음 단계 한 줄만 보임. 산 물건은 `PlayerData.pendingOrders` → 다음 날 `GameManager.OnSceneLoaded`에서 `Shop.Deliver`로 지급. "저장 중"은 상점 화면(`ISavingIndicator`)이 표시. 최대 보유량은 없다.
 - `AudioManager`: 싱글톤 + DontDestroyOnLoad. BGM·효과음(걷기/벽타기 반복, 광석 깨기, 다이너마이트 단계별 크기, 버튼 클릭, 까마귀). 소리는 인스펙터에서 교체. 씬이 열릴 때 `PlayerManager`·`MiningController.OnBlockBroken`·`DynamiteThrower.OnExploded`·`BlackoutFader.OnCrowSpawned`·씬의 모든 Button에 연결 (실행 중 만든 버튼은 `RegisterButtons`).
 - `PlayerInteractor` + `Interactable` (`Interaction/`): E키로 주변 트리거 영역을 찾아 실행. `CaveEntrance`(지상↔광산 이동), `Bed`(일차 종료).
 - `PlayerManager`: 좌우 이동, 벽타기(Shift), 앞/뒷모습 모델 전환과 Animator 파라미터 전달. 일차 종료 연출 중에는 입력이 멈춘다. 벽타기 진입 시 점프(`IsClimbJumping`: `Back_Jump` 제자리 클립 + 코드가 위로 이동, 그동안 이동·채굴·E키·다이너마이트 불가).

@@ -1,5 +1,5 @@
 //아이템 이름(ID) 표 (06_Items.md). 이름(ID)은 한 번 정하면 바꾸지 않는다.
-//곡괭이/클로 같은 영구 장비는 PlayerData의 단계 값으로 저장하므로 여기에 없다. (배송 주문에서만 ID로 쓴다)
+//곡괭이/클로 같은 영구 장비는 PlayerData의 단계 값으로 저장한다. 주문 ID(pickaxe_N, claw_N)는 상점·배송 대기 목록에서만 쓴다.
 public static class ItemTable
 {
     public const string Dynamite1 = "dynamite_1";
@@ -34,5 +34,37 @@ public static class ItemTable
     public static bool IsConsumable(string id)
     {
         return IndexOf(id) >= 0;
+    }
+
+    //영구 장비 주문 ID (상점·배송 전용). 곡괭이 pickaxe_2 ~ pickaxe_6, 클로 claw_1 ~ claw_3
+    public const string PickaxePrefix = "pickaxe_";
+    public const string ClawPrefix = "claw_";
+
+    public static string PickaxeId(int level) { return PickaxePrefix + level; }
+    public static string ClawId(int level) { return ClawPrefix + level; }
+
+    //곡괭이 주문 ID → 단계(2~6). 곡괭이가 아니거나 범위 밖이면 0
+    public static int GetPickaxeLevel(string id)
+    {
+        return ParseLevel(id, PickaxePrefix, 2, BlockCatalog.ToolLevelCount);
+    }
+
+    //클로 주문 ID → 단계(1~3). 클로가 아니거나 범위 밖이면 0
+    public static int GetClawLevel(string id)
+    {
+        return ParseLevel(id, ClawPrefix, 1, PlayerData.MaxClawLevel);
+    }
+
+    //상점에서 팔 수 있는(배송 대기 목록에 들어갈 수 있는) ID인가
+    public static bool IsKnown(string id)
+    {
+        return IsConsumable(id) || GetPickaxeLevel(id) > 0 || GetClawLevel(id) > 0;
+    }
+
+    static int ParseLevel(string id, string prefix, int min, int max)
+    {
+        if (id == null || !id.StartsWith(prefix)) return 0;
+        if (!int.TryParse(id.Substring(prefix.Length), out int level)) return 0;
+        return (level >= min && level <= max) ? level : 0;
     }
 }

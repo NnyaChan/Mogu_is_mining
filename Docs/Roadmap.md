@@ -28,7 +28,7 @@
 - [x] 디버그 모드 (`1. Scripts/DebugMode.cs`): 체크박스를 켜면 플레이 중 인스펙터에서 곡괭이/클로 단계, 소지금, 일차, 랜턴 남은 시간·정지를 실시간 조정. `MiningController`의 곡괭이 슬라이더는 제거 (곡괭이 단계는 `PlayerData.pickaxeLevel`만 기준). 디버그 모드를 켠 실행에서는 저장이 `save_debug.json`으로만 가서 지금 슬롯의 세이브 파일이 보호된다 (→ `09_Save_Data_Test.md`). 시작 화면 없이 `MainScene`을 바로 실행하면 디버그 모드가 자동으로 켜진다 (가장 최근 슬롯 데이터를 읽기만 함, 슬롯 파일 생성 없음)
 - [x] 상호작용 (`1. Scripts/Interaction/`): E키로 주변 오브젝트 실행. 지상 동굴 ↔ 광산 안 동굴 이동(`CaveEntrance`), 침대 → 일차 종료(`Bed`, 새 하루는 `Bed.wakeUpPoint` 기상 위치에서 시작). 타일맵은 그림만 맡고, 판정은 `Interactable` 레이어의 트리거 영역이 맡는다
 - [x] 조난 처리: 지하(`Zone.Underground`)에서 일차가 끝나면 오늘 광물을 종류별로 절반만 남기고(내림, 3개 → 1개, `Settlement.ApplyRescuePenalty`), 정산에서 구출비용(`GameManager.rescueCost`, 인스펙터에서 수정. 금액은 임시 100G)을 뺀다. 소지금은 마이너스 가능(한도 없음). 정산 화면 합계에 "구출비용 -XG" 줄 표시
-- [x] 일차 종료 저장 흐름: 정산 → 넘어가기 → 정산 화면에 "저장 중"(`SettlementUI.savingText`, 최소 0.5초) → 저장 → 정산 화면 닫기 → 암전. 저장에 실패하면 저장 실패 팝업(`UI/SaveFailPopup`: 뒷 배경 + 안내 TMP + 다시 시도 버튼)을 띄우고 성공할 때까지 다시 시도 (돌아가기 버튼 없음). 팝업이 씬에 없으면 에러 로그만 남기고 진행. 팝업이 떠 있는 동안 `IdleReturnToTitle` 방치 타이머는 멈춘다 (`SaveFailPopup.IsAnyOpen`). StartScene의 새로하기도 슬롯 생성(`SaveSystem.CreateSlot`, 실패 시 null)에 실패하면 같은 팝업으로 다시 시도하고, 팝업이 없으면 게임을 시작하지 않는다 (`TitleMenu`)
+- [x] 일차 종료 저장 흐름: 정산 → 넘어가기(정산 화면 닫힘) → 상점 → 넘어가기 → 상점 화면에 "저장 중"(`ShopUI.savingText`, 최소 0.5초) → 저장 → 상점 닫기 → 암전. 저장에 실패하면 저장 실패 팝업(`UI/SaveFailPopup`: 뒷 배경 + 안내 TMP + 다시 시도 버튼)을 띄우고 성공할 때까지 다시 시도 (돌아가기 버튼 없음). 팝업이 씬에 없으면 에러 로그만 남기고 진행. 팝업이 떠 있는 동안 `IdleReturnToTitle` 방치 타이머는 멈춘다 (`SaveFailPopup.IsAnyOpen`). StartScene의 새로하기도 슬롯 생성(`SaveSystem.CreateSlot`, 실패 시 null)에 실패하면 같은 팝업으로 다시 시도하고, 팝업이 없으면 게임을 시작하지 않는다 (`TitleMenu`)
 - [x] 암전 애니메이션: `BlackoutFader.animator`의 기본 상태(Entry에 연결된 상태, 이름 무관)를 0초부터 한 바퀴 끝까지 재생한 뒤 까마귀 → 씬 재로드. 새 일차 시작 시 밝아지는 연출은 없음(바로 밝은 화면). Animator가 없으면 암전 없이 넘어간다 (투명도 페이드 코드와 `GameManager.blackoutSeconds`는 삭제)
 - [x] 암전 까마귀 연출 (`UI/CrowFlyby`, `BlackoutFader.crowPrefab`): 완전히 암전된 뒤 까마귀(`Crow` 프리팹, `Crow_Fly` 루프)가 화면 세로 가운데를 오른쪽 밖 → 왼쪽 밖으로 지나가고, 다 지나가면 씬 재로드. Overlay 암전 위에 그리기 위해 실행 시 SpriteRenderer를 UI Image로 바꿔 암전 이미지의 자식으로 넣는다 (이동은 `Update`에서 직접 계산 → 아래 "수정 필요" 참고)
 
@@ -46,8 +46,14 @@
    - 완료: 채굴 화면에 항상 보이는 소모 아이템 칸(`InventoryUI` + `InventorySlotUI`. 다이너마이트 칸은 토글로 Lv1~3 패널을 펼치고 합산 개수 표시, 사용·광산 퇴장 시 패널 닫힘), 칸 클릭 → `Inventory.TryUse`(하루 진행 중 + 광산 안 + 보유량 확인 후 1개 소모), 칸은 씬에 고정 배치, 칸 위 클릭은 채굴로 이어지지 않음(`TileBreaker`), DebugMode에서 아이템 개수 조정
    - 완료: 받은 아트로 MainScene 배치(`Item_list` 아래 칸 4개) + 플레이 테스트 (2026-12-04). 다이너마이트 합산 0개면 칸 비활성화(아이콘 어둡게 + 토글 잠금)
    - 남은 것: 사용 불가 안내 문구
-3. [ ] **인터넷 쇼핑**: 곡괭이 강화 + 아이템 구입
-   - 주문은 다음 날 아침 도착 (배송 대기 목록 → 기상 시 지급)
+3. [ ] **인터넷 쇼핑**: 곡괭이 강화 + 아이템 구입 (**미완성**: 코드 완료 2026-12-04, 상점 아트 수급 문제로 씬 배치·테스트 전. 상점 화면이 씬에 없으면 상점을 건너뛰고 바로 저장하므로 게임 진행은 문제없음)
+   - 완료: 정산 → 상점 → 저장 흐름(`GameManager`), 품목 데이터 `ItemCatalog.shopItems`, 계산 `Economy/Shop`(1개씩 구매, 소지금 이하만, 곡괭이·클로는 앞 단계부터 순서대로 여러 단계 가능), 화면 `UI/ShopUI` + `UI/ShopSlotUI`(보유 골드, 품목 목록, 넘어가기, "저장 중"), 다음 날 시작 때 배송 대기 목록 지급(`Shop.Deliver`, 인벤토리 칸 갱신). 최대 보유량 폐지
+   - 완료: `TestItemCatalog` 에셋에 14개 품목 아이콘 연결
+   - 남은 것 (Unity 에디터에서):
+     1. 상점 칸 프리팹 만들기: 루트에 `ShopSlotUI`, 자식으로 아이콘 Image / 이름 TMP / 가격 TMP / 설명 TMP(선택) / 구매 Button → 인스펙터 연결
+     2. MainScene Canvas에 상점 화면 배치: 패널(평소엔 꺼 둠) 안에 보유 골드 TMP, Scroll View(Content에 Vertical Layout Group + Content Size Fitter 권장), 넘어가기 버튼, "저장 중" 텍스트(선택, 꺼 둠)
+     3. 켜져 있는 오브젝트에 `ShopUI`를 붙이고 `panel` / `moneyText` / `slotPrefab` / `content` / `nextButton` 연결 (`scrollRect`, `savingText`는 선택). 필수 4개(`panel`·`nextButton`·`slotPrefab`·`content`) 중 하나라도 비면 상점을 건너뛴다
+     4. 플레이 테스트 (DebugMode로 소지금 올려서): 정산 → 상점 전환, 구매 시 골드 차감, 곡괭이·클로는 다음 단계 한 줄만 보임, 돈 부족 시 구매 버튼 꺼짐, 넘어가기 → "저장 중" → 암전, 다음 날 아이템·곡괭이/클로 단계 지급과 인벤토리 칸 갱신
 4. [ ] **아이템별 개별 기능** (씬 연결·플레이 테스트 완료 2026-12-04. 남은 것은 아트·안내 문구)
    - 완료: 클로(벽타기 속도 × 클로 배율, `PlayerManager.ClimbSpeed`), 보조배터리(랜턴 3칸 회복, 가득 차 있으면 소모 안 함, `LanternManager.RestoreSegments`), 효과 수치 에셋 `ItemCatalog`(`GameManager.itemCatalog`로 연결, 상점 때 가격 등 항목 추가), `BuffManager`(지속 효과 남은 시간·배율, 효과 중 다시 쓰면 시간 추가) + 에너지 음료(20초, 채굴 시간 ÷1.2) / 커피(10초, 걷기·벽타기 ×1.2)
    - 완료: 다이너마이트 Lv1~3 (`Item/DynamiteThrower`: 채굴 취소 + 던지기 애니메이션(발밑 그림 표시 없음) → 애니메이션이 끝나면 사용한 칸 중심 원형 범위 파괴, 광물 획득. 사용 불가 층은 소모만. 던지는 동안 이동·벽타기·E키·채굴 불가, 다이너마이트 중복 사용 불가)
@@ -77,7 +83,7 @@
 - 시세 변동 폭, 하루에 변동되는 광물 수
 - 구출 비용 금액 (지금은 `GameManager.rescueCost` 임시 100G 고정. 마이너스 계좌는 한도 없음으로 확정)
 - Lv3 곡괭이의 흑요석 채굴 가능 여부 (시트 빈칸, 코드 0.9초)
-- Lv3~Lv5 곡괭이 이름
+- Lv3~Lv5 곡괭이 이름 (지금은 `ItemCatalog.shopItems`에 임시 이름 "곡괭이 Lv3" 등. 정해지면 인스펙터에서 수정)
 - 특수 광물, 도전과제 내용
 - 15일 이후 목표 / 엔딩
 - `ItemCatalog` 수치를 코드 초기값으로 미리 채워 둘지, `BlockCatalog`처럼 비워 두고 인스펙터에서 직접 입력할지 (지금은 기획값으로 미리 채워 둠)

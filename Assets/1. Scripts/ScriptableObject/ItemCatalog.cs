@@ -1,8 +1,22 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
-//아이템 데이터 (06_Items.md): 아이템 효과 수치. 값은 인스펙터에서 관리한다.
+//상점 품목 한 줄. id는 ItemTable의 ID (소모 아이템 ID, pickaxe_2 ~ pickaxe_6, claw_1 ~ claw_3)
+[Serializable]
+public class ShopEntry
+{
+    [Tooltip("ItemTable의 ID. 한 번 정하면 바꾸지 않는다 (배송 대기 목록에 저장됨)")]
+    public string id;
+    [Tooltip("상점에 보이는 이름. 언제든 바꿔도 된다")]
+    public string displayName;
+    public Sprite icon;
+    [Min(0)] public int price;
+    [TextArea] public string description;
+}
+
+//아이템 데이터 (06_Items.md): 아이템 효과 수치 + 상점 품목. 값은 인스펙터에서 관리한다.
 //GameManager가 참조를 들고 있고, 다른 스크립트는 GameManager.Instance.ItemCatalog로 읽는다.
-//상점 기능을 만들 때 가격·아이콘·이름·설명 같은 항목을 이 에셋에 추가해서 쓴다.
 [CreateAssetMenu(fileName = "ItemCatalog", menuName = "MyGame/Item Catalog")]
 public class ItemCatalog : ScriptableObject
 {
@@ -37,6 +51,33 @@ public class ItemCatalog : ScriptableObject
         7, 6, 5, 4, 3, //Lv3
     };
 
+    [Header("상점 품목 (05_Economy.md). 목록 순서 = 상점 화면 순서")]
+    [Tooltip("곡괭이·클로는 다음 단계 한 줄만 화면에 나온다. 아이콘·설명은 인스펙터에서 넣는다")]
+    public List<ShopEntry> shopItems = new List<ShopEntry>
+    {
+        new ShopEntry { id = "pickaxe_2", displayName = "돌 곡괭이", price = 5 },
+        new ShopEntry { id = "pickaxe_3", displayName = "곡괭이 Lv3", price = 25 },  //이름 미정 (임시)
+        new ShopEntry { id = "pickaxe_4", displayName = "곡괭이 Lv4", price = 75 },  //이름 미정 (임시)
+        new ShopEntry { id = "pickaxe_5", displayName = "곡괭이 Lv5", price = 150 }, //이름 미정 (임시)
+        new ShopEntry { id = "pickaxe_6", displayName = "마법봉", price = 500 },
+        new ShopEntry { id = "claw_1", displayName = "클로 +1", price = 50 },
+        new ShopEntry { id = "claw_2", displayName = "클로 +2", price = 100 },
+        new ShopEntry { id = "claw_3", displayName = "클로 +3", price = 150 },
+        new ShopEntry { id = "dynamite_1", displayName = "다이너마이트 Lv1", price = 2 },
+        new ShopEntry { id = "dynamite_2", displayName = "다이너마이트 Lv2", price = 15 },
+        new ShopEntry { id = "dynamite_3", displayName = "다이너마이트 Lv3", price = 50 },
+        new ShopEntry { id = "battery", displayName = "일회용 보조배터리", price = 50 },
+        new ShopEntry { id = "energy_drink", displayName = "에너지 음료", price = 30 },
+        new ShopEntry { id = "coffee", displayName = "커피", price = 20 },
+    };
+
+    //상점 품목 찾기. 없으면 null
+    public ShopEntry GetShopEntry(string id)
+    {
+        if (shopItems == null) return null;
+        return shopItems.Find(e => e != null && e.id == id);
+    }
+
     //다이너마이트 단계(1~3)와 층 인덱스(0~4)의 파괴 반경. 표 밖이면 0 (사용 불가로 처리)
     public int GetDynamiteRadius(int level, int floorIndex)
     {
@@ -63,5 +104,16 @@ public class ItemCatalog : ScriptableObject
         int radiusCells = DynamiteLevelCount * BlockCatalog.FloorCount;
         if (dynamiteRadius == null || dynamiteRadius.Length != radiusCells)
             Debug.LogWarning($"[아이템] {name}: dynamiteRadius는 {radiusCells}칸(Lv1~3 × 1층~5층)이어야 합니다.");
+
+        if (shopItems != null)
+        {
+            HashSet<string> seen = new HashSet<string>();
+            foreach (ShopEntry e in shopItems)
+            {
+                if (e == null) continue;
+                if (!ItemTable.IsKnown(e.id)) Debug.LogWarning($"[상점] {name}: 알 수 없는 상점 품목 ID '{e.id}' (ItemTable에 없음)");
+                else if (!seen.Add(e.id)) Debug.LogWarning($"[상점] {name}: 상점 품목 ID '{e.id}'가 두 번 들어 있습니다.");
+            }
+        }
     }
 }
