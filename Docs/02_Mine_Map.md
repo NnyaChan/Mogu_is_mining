@@ -27,6 +27,18 @@
 - 데이터: `Floor` ScriptableObject (`Assets/3. Prefabs/ScriptableObject/TestFloors.asset`)
   - 층마다 `floorWidth`, `floorLength`, `soilTile`, `backTile`(파낸 뒤 배경), `Minerals[]`(타일, min, max)
 - **반드시 Tilemap `SetTile` 사용. 블록을 개별 프리팹으로 만들지 말 것.**
+- 생성이 끝나면 `IsGenerated = true` + `OnGenerated` 이벤트.
+
+## 블록 테두리 (`BlockOutline`)
+
+- 남아 있는 블록(흙·광물 구분 없이 한 덩어리)의 **바깥쪽**에 손그림 느낌 테두리를 두른다. 테두리는 블록 칸이 아니라 블록과 맞닿은 빈 칸(파낸 공간) 쪽에 그려진다.
+- `LineMap`: 블록 타일맵과 위치를 맞춘 **0.5칸 그리드** 타일맵. 테두리 스프라이트는 PPU 512(256px → 0.5칸).
+- 한 칸 = LineMap 2x2칸(사분면). 빈 칸의 사분면마다 바깥쪽 가로 이웃·세로 이웃·대각선 이웃에 블록이 있는지 본다.
+  - 두 변 모두 블록 → 모서리 / 한 변만 블록 → 변 / 두 변 비었고 대각선만 블록 → 모서리 점 / 그 외 없음
+  - 한 사분면에 두 가지가 겹치는 경우가 없어 타일맵 한 장으로 충분하다.
+- 층별 타일 묶음: `FloorData.outline` (`OutlineTileSet`, 12칸. 시트 번호는 각 칸 툴팁). 빈 칸이 속한 층의 색을 쓴다. 시트의 12~18번(마주 보는 두 변 이상)은 사분면 방식에서 쓰지 않는다.
+- 맵 생성 직후 전체를 깔고, `MiningController.OnBlockBroken`마다 그 칸과 주변 8칸을 다시 계산한다 (다이너마이트 포함).
+- `outlineMapBorder`(기본 꺼짐): 맵 범위 바로 바깥 한 줄(지표면·양옆·바닥)에도 테두리를 그릴지.
 
 ## 층별 광물 개수 (현재 TestFloors 값, 한 층 150칸 기준)
 

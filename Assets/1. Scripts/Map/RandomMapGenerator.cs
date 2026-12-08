@@ -19,6 +19,9 @@ public class RandomMapGenerator : MonoBehaviour
     public int RightCellX { get; private set; }  //맵 오른쪽 끝 열 (가장 넓은 층 기준)
     public int BottomCellY { get; private set; } //맵 맨 아래 줄
 
+    public bool IsGenerated { get; private set; } //맵 생성이 끝났는가
+    public event System.Action OnGenerated;       //맵 생성 완료 (블록 테두리 등 생성 결과를 읽는 쪽용)
+
     void Awake()
     {
         //다른 스크립트의 Start보다 먼저 기준 좌표가 준비되도록 Awake에서 계산한다.
@@ -47,6 +50,9 @@ public class RandomMapGenerator : MonoBehaviour
             PlaceTiles(data);
             floorTopY -= data.floorLength; //다음 층은 세로 길이만큼 아래에서 시작
         }
+
+        IsGenerated = true;
+        OnGenerated?.Invoke();
     }
 
     //층 범위의 모든 칸을 모은 뒤 섞는다 (피셔-예이츠 셔플).
