@@ -12,6 +12,7 @@
 - [x] 채굴 균열 애니메이션
 - [ ] 블록 파괴 파티클 (`Effect` 프리팹, 코드 완료 · 씬 연결/테스트 필요)
 - [x] 깊이/구역 판정 (광산 진입, 상단 4칸 귀환 구역)
+- [x] 정산 화면 흐름 (`SettlementUI`): "정산 중" 문구(`settlingObject`)를 2초(`settlingSeconds`) 보여 준 뒤 끄고, 오늘 획득 금액이 있으면 정산 화면(`resultScreen`), 없으면 빈 화면(`emptyScreen`)을 켠다. 넘어가기를 누르면 켰던 오브젝트(문구·화면·버튼)를 끄고 다음으로. 패널은 남겨 두어 암전·까마귀가 그 위로 지나가고, 씬 재로드로 사라진다. 넘어가기 버튼은 평소 꺼 두고 화면이 켜질 때 함께 켠다. 정산 화면의 "저장 중"과 `emptyMessage`는 삭제. MainScene 연결 완료
 - [ ] 사운드 (`AudioManager`, 싱글톤 + DontDestroyOnLoad): 기본 BGM(일차가 바뀌어도 끊기지 않음), 걷기·벽타기(움직이는 동안 반복, `PlayerManager.IsWalking`/`IsClimbMoving`), 광석 깨기(`MiningController.OnBlockBroken`, 다이너마이트로 부서진 블록은 제외), 다이너마이트 폭발(`DynamiteThrower.OnExploded`, 단계별 크기 `explosionVolumes`), 버튼 클릭(씬의 모든 Button + 상점 칸은 `RegisterButtons`), 까마귀 울음(`BlackoutFader.OnCrowSpawned`). 소리·크기는 인스펙터에서 교체. 코드 완료 · `AudioManager` 프리팹 StartScene·MainScene 배치 완료. **미완성: 소리 파일 미연결** (프리팹 인스펙터에 클립을 넣은 뒤 테스트 필요)
 - [x] 카메라 경계 교체 (`CameraBoundsSwitcher`: `ZoneDetector.OnInMineChanged`를 받아 `CinemachineConfiner2D`의 경계를 지상용/광산용 콜라이더로 바꿈. 지상에서는 지상만, 광산 안에서는 광산만 보임. MainScene에 지상/광산 경계 콜라이더 제작·연결 완료)
 - [x] 랜턴 (동굴로 광산에 입장한 뒤 10초/칸 감소) + UI
@@ -30,7 +31,7 @@
 - [x] 조난 처리: 지하(`Zone.Underground`)에서 일차가 끝나면 오늘 광물을 종류별로 절반만 남기고(내림, 3개 → 1개, `Settlement.ApplyRescuePenalty`), 정산에서 구출비용(`GameManager.rescueCost`, 인스펙터에서 수정. 금액은 임시 100G)을 뺀다. 소지금은 마이너스 가능(한도 없음). 정산 화면 합계에 "구출비용 -XG" 줄 표시
 - [x] 일차 종료 저장 흐름: 정산 → 넘어가기(정산 화면 닫힘) → 상점 → 넘어가기 → 상점 화면에 "저장 중"(`ShopUI.savingText`, 최소 0.5초) → 저장 → 상점 닫기 → 암전. 저장에 실패하면 저장 실패 팝업(`UI/SaveFailPopup`: 뒷 배경 + 안내 TMP + 다시 시도 버튼)을 띄우고 성공할 때까지 다시 시도 (돌아가기 버튼 없음). 팝업이 씬에 없으면 에러 로그만 남기고 진행. 팝업이 떠 있는 동안 `IdleReturnToTitle` 방치 타이머는 멈춘다 (`SaveFailPopup.IsAnyOpen`). StartScene의 새로하기도 슬롯 생성(`SaveSystem.CreateSlot`, 실패 시 null)에 실패하면 같은 팝업으로 다시 시도하고, 팝업이 없으면 게임을 시작하지 않는다 (`TitleMenu`)
 - [x] 암전 애니메이션: `BlackoutFader.animator`의 기본 상태(Entry에 연결된 상태, 이름 무관)를 0초부터 한 바퀴 끝까지 재생한 뒤 까마귀 → 씬 재로드. 새 일차 시작 시 밝아지는 연출은 없음(바로 밝은 화면). Animator가 없으면 암전 없이 넘어간다 (투명도 페이드 코드와 `GameManager.blackoutSeconds`는 삭제)
-- [x] 암전 까마귀 연출 (`UI/CrowFlyby`, `BlackoutFader.crowPrefab`): 완전히 암전된 뒤 까마귀(`Crow` 프리팹, `Crow_Fly` 루프)가 화면 세로 가운데를 오른쪽 밖 → 왼쪽 밖으로 지나가고, 다 지나가면 씬 재로드. Overlay 암전 위에 그리기 위해 실행 시 SpriteRenderer를 UI Image로 바꿔 암전 이미지의 자식으로 넣는다 (이동은 `Update`에서 직접 계산 → 아래 "수정 필요" 참고)
+- [x] 암전 까마귀 연출 (`UI/CrowFlyby`, `BlackoutFader.crowPrefab`): 완전히 암전된 뒤 까마귀(`Crow` 프리팹, `Crow_Fly` 루프)가 화면 세로 가운데를 오른쪽 밖 → 왼쪽 밖으로 지나가고, 다 지나가면 씬 재로드. 오늘 획득액이 0인 날은 까마귀 없이 암전 후 바로 재로드(`FadeOut(withCrow)`). Overlay 암전 위에 그리기 위해 실행 시 SpriteRenderer를 UI Image로 바꿔 암전 이미지의 자식으로 넣는다 (이동은 `Update`에서 직접 계산 → 아래 "수정 필요" 참고)
 
 ## 🔜 개발 예정 순서 (사용자 확정)
 

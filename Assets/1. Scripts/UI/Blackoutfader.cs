@@ -23,7 +23,8 @@ public class BlackoutFader : MonoBehaviour
     }
 
     //암전 애니메이션이 끝까지 재생된 뒤 까마귀를 날려 보내고, 까마귀가 화면 밖으로 나갈 때까지 기다린다.
-    public IEnumerator FadeOut()
+    //withCrow가 false면 까마귀 없이 암전 애니메이션만 재생하고 끝난다. (획득액이 0인 날)
+    public IEnumerator FadeOut(bool withCrow = true)
     {
         fadeGroup.gameObject.SetActive(true);
         fadeGroup.alpha = 1f;
@@ -38,27 +39,49 @@ public class BlackoutFader : MonoBehaviour
         yield return PlayDefaultState();
         Debug.Log("[암전] 애니메이션 끝");
 
+        if (!withCrow)
+        {
+            Debug.Log("[암전] 획득액이 없어 까마귀 없이 넘어감");
+            yield break;
+        }
+
         CrowFlyby crow = SpawnCrow();
         while (crow != null && !crow.IsDone) yield return null;
         Debug.Log("[암전] 까마귀 지나감");
     }
 
-    //Animator를 처음 상태(기본 상태, 0초)로 되돌려 재생하고 한 바퀴 끝날 때까지 기다린다.
-    //클립의 Loop Time이 켜져 있어도 첫 바퀴가 끝나면 넘어간다. (반복 화면이 보이지 않게 꺼 두는 것을 권장)
+    //Animator를 처음 상태(기본 상태, 0초)로 되돌려 재생하고, 클립 길이만큼 실제 시간으로 기다린다.
+    //(상태 정보로 끝을 판정하면 켜진 직후 프레임에 값이 맞지 않아 일찍 끝나는 경우가 있어 시간으로 기다린다)
+    //클립의 Loop Time이 켜져 있어도 한 바퀴 길이만 기다린다. (반복 화면이 보이지 않게 꺼 두는 것을 권장)
     IEnumerator PlayDefaultState()
     {
         animator.gameObject.SetActive(true);
         animator.Rebind();     //기본 상태 0초부터 다시 시작 (켜지면서 이미 재생된 부분 무시)
         animator.Update(0f);   //이번 프레임에 바로 반영
 
-        int stateHash = animator.GetCurrentAnimatorStateInfo(0).fullPathHash;
-        while (true)
+        float duration = GetClipLength();
+        float start = Time.realtimeSinceStartup;
+        yield return new WaitForSecondsRealtime(duration); //Animator도 UnscaledTime으로 돌므로 실제 시간과 맞는다
+        Debug.Log($"[암전] 애니메이션 재생 {Time.realtimeSinceStartup - start:F2}초 (클립 {duration:F2}초)");
+    }
+
+    //암전 컨트롤러의 클립 길이(여러 개면 가장 긴 것)를 Animator 속도로 나눈 값. 클립이 없으면 0
+    float GetClipLength()
+    {
+        RuntimeAnimatorController controller = animator.runtimeAnimatorController;
+        if (controller == null)
         {
-            AnimatorStateInfo info = animator.GetCurrentAnimatorStateInfo(0);
-            if (info.fullPathHash != stateHash) break;  //다른 상태로 넘어감 (기본 상태가 끝났다)
-            if (info.normalizedTime >= 1f) break;       //한 바퀴 다 재생됨
-            yield return null;
+            Debug.LogWarning("[암전] Animator에 컨트롤러가 없습니다.");
+            return 0f;
         }
+
+        float length = 0f;
+        foreach (AnimationClip clip in controller.animationClips)
+        {
+            if (clip != null) length = Mathf.Max(length, clip.length);
+        }
+        float speed = animator.speed > 0f ? animator.speed : 1f;
+        return length / speed;
     }
 
     //까마귀 프리팹이나 메인 카메라가 없으면 null (까마귀 없이 암전만 한다)

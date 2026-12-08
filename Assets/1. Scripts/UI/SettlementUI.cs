@@ -4,24 +4,36 @@ using UnityEngine;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
 
-//핸드폰 정산 화면. 오늘 획득한 광물을 스크롤 목록(광물 한 종류 = SettlementSlotUI 한 칸)으로 보여주고,
-//목록 맨 위에는 오늘 번 총 골드 칸을 광물이 없어도 항상 넣는다.
-//넘어가기 버튼을 누를 때까지 기다린다. 넘어가기 후에는 화면을 띄운 채 '저장 중'을 표시하고, 저장이 끝나면 GameManager가 Hide로 닫는다.
+//핸드폰 정산 화면. 흐름:
+//  패널 켜기 → "정산 중" 문구(settlingObject)를 settlingSeconds초 보여 준 뒤 끄기
+//  → 오늘 획득 금액이 있으면 정산 화면(resultScreen), 없으면 빈 화면(emptyScreen)을 켜기
+//  → 넘어가기 버튼을 누르면 켰던 오브젝트를 모두 끄고 다음(상점 → 저장 → 암전 → 까마귀)으로 넘어간다.
+//  패널은 끄지 않고 남겨 두어 암전·까마귀가 패널 위로 지나간다. 다음 일차는 씬 재로드로 패널이 꺼진 채 시작한다.
+//정산 화면은 오늘 획득한 광물을 스크롤 목록(광물 한 종류 = SettlementSlotUI 한 칸)으로 보여주고,
+//목록 맨 위에는 오늘 번 총 골드 칸을 넣는다.
 //GameManager가 일차 종료 때 찾아서 쓴다. 씬에 없거나 연결이 빠져 있으면 정산은 화면 없이 처리된다.
 public class SettlementUI : MonoBehaviour
 {
+    [Header("화면")]
     [SerializeField] GameObject panel;                 //정산 화면 전체 (평소엔 꺼 둠)
+    [SerializeField] GameObject settlingObject;        //선택: "정산 중" 문구 (평소엔 꺼 둠)
+    [SerializeField] float settlingSeconds = 2f;       //"정산 중" 문구를 보여 주는 시간
+    [SerializeField] GameObject resultScreen;          //선택: 획득 금액이 있을 때 켜는 정산 화면 (광물 목록, 합계)
+    [SerializeField] GameObject emptyScreen;           //선택: 획득 금액이 없을 때 켜는 화면
+
+    [Header("넘어가기")]
+    [FormerlySerializedAs("confirmButton")]
+    //버튼은 평소에 꺼 둔다. 화면이 켜질 때 기다릴 버튼 하나만 켜고, 넘어가기 후 다시 끈다.
+    [SerializeField] Button nextButton;                //넘어가기 버튼 (정산 화면용. 빈 화면용 버튼이 따로 없으면 둘 다 이 버튼)
+    [SerializeField] Button emptyNextButton;           //선택: 빈 화면 안에 따로 둔 넘어가기 버튼
+
+    [Header("목록")]
     [SerializeField] SettlementSlotUI slotPrefab;      //광물 한 칸 프리팹
     [SerializeField] SettlementSlotUI totalSlotPrefab; //선택: 맨 위 총 골드 칸 프리팹. 비우면 광물 칸 프리팹을 같이 쓴다
     [SerializeField] Sprite goldIcon;                  //선택: 총 골드 칸 아이콘
     [SerializeField] Transform content;                //Scroll View의 Content (Vertical/Grid Layout Group 권장)
-    [SerializeField] GameObject emptyMessage;          //선택: 오늘 캔 광물이 없을 때 보여줄 오브젝트
     [SerializeField] TMP_Text totalText;               //선택: 합계 / 소지금
-    [FormerlySerializedAs("confirmButton")]
-    [SerializeField] Button nextButton;                //넘어가기 버튼
     [SerializeField] ScrollRect scrollRect;            //선택: 열 때 스크롤을 맨 위로 되돌린다
-    [SerializeField] GameObject savingText;            //선택: "저장 중" 표시 (평소엔 꺼 둠)
-    [SerializeField] float savingMinSeconds = 0.5f;    //저장이 순식간에 끝나도 "저장 중"을 이 시간만큼은 보여준다
 
     bool confirmed;
 
@@ -29,10 +41,11 @@ public class SettlementUI : MonoBehaviour
     {
         //씬에 견본으로 놓아 둔 칸이 첫 프레임에 보이지 않도록 미리 비운다
         ClearSlots();
-        HideSaving();
+        HideAll();
     }
 
-    //정산 내역을 보여주고 넘어가기 버튼이 눌릴 때까지 기다린다. (GameManager의 코루틴에서 yield return으로 사용)
+    //"정산 중" → 정산 화면/빈 화면 → 넘어가기 버튼이 눌릴 때까지 기다린 뒤 화면을 닫는다.
+    //(GameManager의 코루틴에서 yield return으로 사용)
     public IEnumerator Show(SettlementReport report, int moneyBefore)
     {
         //panel/넘어가기 버튼이 없으면 기다릴 방법이 없어 일차 종료가 멈추므로, 화면 없이 넘어간다.
@@ -42,6 +55,7 @@ public class SettlementUI : MonoBehaviour
             yield break;
         }
 
+        bool hasEarnings = report.Total > 0;
         BuildSlots(report);
         if (totalText != null)
         {
@@ -50,43 +64,51 @@ public class SettlementUI : MonoBehaviour
             totalText.text = text + $"\n소지금 {moneyBefore}G → {moneyBefore + report.NetChange}G";
         }
 
-        confirmed = false;
-        HideSaving();
-        nextButton.interactable = true;
-        nextButton.onClick.AddListener(OnNext);
+        HideAll();
         panel.SetActive(true);
 
+        //"정산 중" 문구
+        if (settlingObject != null)
+        {
+            settlingObject.SetActive(true);
+            yield return new WaitForSecondsRealtime(settlingSeconds);
+            settlingObject.SetActive(false);
+        }
+
+        //조건에 맞는 화면 하나만 켠다
+        GameObject screen = hasEarnings ? resultScreen : emptyScreen;
+        if (screen != null) screen.SetActive(true);
+        else Debug.LogWarning($"[정산] {(hasEarnings ? "resultScreen" : "emptyScreen")}이 연결되지 않았습니다.");
+        Debug.Log($"[정산] {(hasEarnings ? $"정산 화면 (획득 {report.Total}G)" : "획득 금액 없음 화면")}");
+
         //레이아웃이 계산된 뒤에 스크롤 위치를 맞춘다
-        if (scrollRect != null)
+        if (hasEarnings && scrollRect != null)
         {
             Canvas.ForceUpdateCanvases();
             scrollRect.verticalNormalizedPosition = 1f;
         }
 
+        //빈 화면에 넘어가기 버튼이 따로 있으면 그 버튼을 기다린다
+        Button button = (!hasEarnings && emptyNextButton != null) ? emptyNextButton : nextButton;
+        confirmed = false;
+        button.gameObject.SetActive(true); //버튼은 평소에 꺼 두므로 여기서 켠다 (넘어가기 후 HideAll에서 다시 끔)
+        button.interactable = true;
+        button.onClick.AddListener(OnNext);
+
         while (!confirmed) yield return null;
 
-        nextButton.onClick.RemoveListener(OnNext);
-        nextButton.interactable = false; //저장하는 동안 다시 누르지 못하게 (화면은 Hide 때 닫힌다)
+        button.onClick.RemoveListener(OnNext);
+        HideAll(); //패널은 켜 둔 채 암전·까마귀까지 보이게 한다 (씬 재로드로 사라진다)
     }
 
-    //"저장 중" 표시를 켜고 최소 표시 시간만큼 기다린다. (저장은 한 프레임 안에 끝나므로 미리 켜 두어야 보인다)
-    public IEnumerator ShowSaving()
+    //패널 안에서 켰던 오브젝트(문구, 화면, 버튼)를 모두 끈다. 패널 자체는 건드리지 않는다.
+    void HideAll()
     {
-        if (savingText == null) yield break;
-        savingText.SetActive(true);
-        yield return new WaitForSecondsRealtime(savingMinSeconds);
-    }
-
-    public void HideSaving()
-    {
-        if (savingText != null) savingText.SetActive(false);
-    }
-
-    //정산 화면을 닫는다 (저장이 끝난 뒤 GameManager가 호출)
-    public void Hide()
-    {
-        HideSaving();
-        if (panel != null) panel.SetActive(false);
+        if (settlingObject != null) settlingObject.SetActive(false);
+        if (resultScreen != null) resultScreen.SetActive(false);
+        if (emptyScreen != null) emptyScreen.SetActive(false);
+        if (nextButton != null) nextButton.gameObject.SetActive(false);
+        if (emptyNextButton != null) emptyNextButton.gameObject.SetActive(false);
     }
 
     void BuildSlots(SettlementReport report)
@@ -96,21 +118,18 @@ public class SettlementUI : MonoBehaviour
         if (slotPrefab == null || content == null)
         {
             Debug.LogWarning("[정산] 슬롯 프리팹 또는 Content가 연결되지 않아 광물 목록을 표시하지 않습니다.");
+            return;
         }
-        else
+
+        //맨 위: 총 골드 칸
+        SettlementSlotUI totalSlot = Instantiate(totalSlotPrefab != null ? totalSlotPrefab : slotPrefab, content);
+        totalSlot.SetupTotal(report.Total, goldIcon);
+
+        foreach (SettlementLine line in report.lines)
         {
-            //맨 위: 총 골드 칸 (광물이 없어도 항상)
-            SettlementSlotUI totalSlot = Instantiate(totalSlotPrefab != null ? totalSlotPrefab : slotPrefab, content);
-            totalSlot.SetupTotal(report.Total, goldIcon);
-
-            foreach (SettlementLine line in report.lines)
-            {
-                SettlementSlotUI slot = Instantiate(slotPrefab, content);
-                slot.Setup(line);
-            }
+            SettlementSlotUI slot = Instantiate(slotPrefab, content);
+            slot.Setup(line);
         }
-
-        if (emptyMessage != null) emptyMessage.SetActive(report.lines.Count == 0);
         Debug.Log($"[정산] 목록 표시: 총 골드 {report.Total}G + 광물 {report.lines.Count}종");
     }
 

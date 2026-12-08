@@ -103,12 +103,12 @@ public class GameManager : MonoBehaviour
         //일차 종료 시 자동저장 (침대 취침, 랜턴 소진 모두). 마지막 화면에 "저장 중"을 띄운 채 저장한다.
         Data.day++;
         yield return SaveRoutine(lastScreen);
-        if (settlementUI != null) settlementUI.Hide();
         if (shopUI != null) shopUI.Hide();
 
-        //암전 연출 (애니메이션 + 까마귀). 씬에 BlackoutFader가 없으면 바로 재로드한다.
+        //암전 연출 (애니메이션 + 까마귀). 오늘 획득액이 0이면 까마귀 없이 암전만 한다.
+        //씬에 BlackoutFader가 없으면 바로 재로드한다.
         BlackoutFader fader = FindAnyObjectByType<BlackoutFader>();
-        if (fader != null) yield return fader.FadeOut();
+        if (fader != null) yield return fader.FadeOut(report.Total > 0);
 
         ReloadScene();
     }
