@@ -1,11 +1,13 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 //세이브 이름 입력 창. 새로하기를 누르면 TitleMenu가 열고, 확인하면 입력한 이름을 돌려준다.
 //(Save Name Input Field 프리팹 루트에 붙인다)
+//입력칸은 비어 있는 동안 안내문구(guideText)를 보여 주고, 클릭해야 타이핑할 수 있다.
 //이름을 비우고 확인하면 기본 이름(파일N)이 된다. 이름 정리(공백 제거, 기본 이름 처리)는 SaveSystem.CreateSlot이 한다.
 public class SaveNamePopup : MonoBehaviour
 {
@@ -14,10 +16,10 @@ public class SaveNamePopup : MonoBehaviour
     [SerializeField] Button confirmButton;       //확인: 이 이름으로 새 게임 시작
     [SerializeField] Button cancelButton;        //선택: 취소 (창만 닫는다)
     [FormerlySerializedAs("defaultNameText")]
-    [SerializeField] TMP_Text nameDisplayText;   //선택: 창에 보이는 파일 이름 (예: 파일 1 자리). 입력하는 즉시 바뀌고, 비우면 기본 이름(파일N)
+    [SerializeField] TMP_Text nameDisplayText;   //선택: 창에 보이는 파일 이름 (예: 파일 1 자리). 입력하는 즉시 바뀌고, 비우면 안내문구
+    [SerializeField] string guideText = "파일 명을 정해주세요"; //입력칸이 비어 있을 때 보이는 안내문구 (placeholder)
 
     Action<string> onConfirm;
-    string defaultName; //이번에 만들 슬롯의 기본 이름 (파일N)
     string shownName;   //nameDisplayText에 마지막으로 넣은 값 (같으면 다시 넣지 않음)
 
     public bool IsOpen => Panel.activeSelf;
@@ -55,11 +57,11 @@ public class SaveNamePopup : MonoBehaviour
     }
 
     //창을 연다. 확인하면 onConfirm(입력한 이름)을 부른다. 빈 문자열이면 기본 이름.
+    //입력칸은 자동으로 선택하지 않는다. 플레이어가 입력칸을 클릭해야 타이핑이 시작된다.
     public void Open(Action<string> onConfirm)
     {
         this.onConfirm = onConfirm;
-        defaultName = SaveSystem.GetDisplayName(SaveSystem.NextSlotId(), "");
-        if (nameInput != null && nameInput.placeholder is TMP_Text placeholder) placeholder.text = defaultName;
+        if (nameInput != null && nameInput.placeholder is TMP_Text placeholder) placeholder.text = guideText;
 
         shownName = null;
         ShowName("");
@@ -67,9 +69,10 @@ public class SaveNamePopup : MonoBehaviour
         if (nameInput != null)
         {
             nameInput.SetTextWithoutNotify("");
-            nameInput.Select();
-            nameInput.ActivateInputField(); //창이 뜨면 바로 타이핑할 수 있게
+            nameInput.DeactivateInputField();
         }
+        //새로하기 버튼이 선택된 채로 남아 Enter로 다시 눌리지 않게 선택을 비운다
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
     }
 
     //취소 버튼에 연결해도 된다.
@@ -82,7 +85,7 @@ public class SaveNamePopup : MonoBehaviour
     void ShowName(string typed)
     {
         if (nameDisplayText == null) return;
-        string value = string.IsNullOrWhiteSpace(typed) ? defaultName : typed.Trim();
+        string value = string.IsNullOrWhiteSpace(typed) ? guideText : typed.Trim();
         if (value == shownName) return;
         shownName = value;
         nameDisplayText.text = value;
