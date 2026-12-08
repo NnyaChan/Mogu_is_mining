@@ -227,6 +227,10 @@ public class PlayerManager : MonoBehaviour
     //벽타기 시작 점프 중. 던지기처럼 이동·채굴·상호작용·다이너마이트 입력을 받지 않는다.
     public bool IsClimbJumping { get; private set; }
 
+    //효과음용 (AudioManager가 읽음). 지상에서 걷는 중 / 벽타기 중 실제로 움직이는 중
+    public bool IsWalking { get; private set; }
+    public bool IsClimbMoving { get; private set; }
+
     //다이너마이트 던지기 애니메이션을 처음부터 재생하고, 끝날 때까지 이동을 멈춘다 (지상 = 앞모습, 벽타기 = 뒷모습).
     //재생 시간(초)을 반환한다. 상태나 클립을 찾지 못하면 0 (바로 폭발). 끝나면 반드시 EndThrow를 부를 것.
     public float BeginThrow()
@@ -275,7 +279,12 @@ public class PlayerManager : MonoBehaviour
     void Update()
     {
         UpdateMineRepeat();
-        if (IsClimbJumping) return; //점프 이동은 FixedUpdate에서 처리
+        if (IsClimbJumping) //점프 이동은 FixedUpdate에서 처리
+        {
+            IsWalking = false;
+            IsClimbMoving = false;
+            return;
+        }
 
         if (InputLocked || IsThrowing) //일차 종료 연출 중, 다이너마이트 던지는 중
         {
@@ -351,6 +360,10 @@ public class PlayerManager : MonoBehaviour
     //채굴 중이면 걷기/벽타기 이동보다 채굴 애니메이션이 우선이다 (트랜지션에서 처리).
     void UpdateAnimation(bool walking, Vector2 climbMove)
     {
+        //효과음 상태 (벽타기 중 바닥에서 좌우로 움직여도 벽타기 소리)
+        IsWalking = !isClimb && walking;
+        IsClimbMoving = isClimb && (walking || climbMove != Vector2.zero);
+
         if (isClimb)
         {
             if (backAnimator == null) return;

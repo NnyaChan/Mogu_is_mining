@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -11,6 +12,9 @@ public class BlackoutFader : MonoBehaviour
     [SerializeField] CanvasGroup fadeGroup;   //암전용 검은 Image의 CanvasGroup (켜고 끄기, 클릭 막기, 까마귀 부모)
     [SerializeField] Animator animator;       //암전 애니메이션 Animator (fadeGroup 오브젝트 또는 그 자식). 기본 상태를 재생한다
     [SerializeField] CrowFlyby crowPrefab;    //선택: 암전 때 화면을 가로지르는 까마귀 (Crow 프리팹)
+
+    //까마귀가 날아가기 시작할 때. AudioManager가 까마귀 울음소리를 낸다
+    public event Action OnCrowSpawned;
 
     void Awake()
     {
@@ -71,6 +75,7 @@ public class BlackoutFader : MonoBehaviour
         //암전 이미지의 자식으로 넣어 검은 화면 위에 그린다
         CrowFlyby crow = Instantiate(crowPrefab);
         crow.Fly((RectTransform)fadeGroup.transform, cam);
+        OnCrowSpawned?.Invoke();
         return crow;
     }
 }

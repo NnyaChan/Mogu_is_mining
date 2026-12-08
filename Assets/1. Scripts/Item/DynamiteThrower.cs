@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -16,6 +17,9 @@ public class DynamiteThrower : MonoBehaviour
 
     //던지기 시작 ~ 폭발까지 true. 이 동안에는 다이너마이트를 또 쓸 수 없다.
     public bool IsBusy { get; private set; }
+
+    //폭발할 때 (다이너마이트 단계 1~3). AudioManager가 단계별 크기로 폭발음을 낸다
+    public event Action<int> OnExploded;
 
     void Awake()
     {
@@ -78,7 +82,11 @@ public class DynamiteThrower : MonoBehaviour
 
         //던지는 사이에 랜턴이 꺼져 하루가 끝났으면 터뜨리지 않는다 (정산이 이미 시작됨)
         bool playing = GameManager.Instance == null || GameManager.Instance.IsPlaying;
-        if (playing) Explode(center, radius);
+        if (playing)
+        {
+            OnExploded?.Invoke(level);
+            Explode(center, radius);
+        }
         else Debug.Log("[다이너마이트] 하루가 끝나 폭발하지 않음");
 
         Finish();

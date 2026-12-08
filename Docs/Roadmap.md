@@ -12,6 +12,7 @@
 - [x] 채굴 균열 애니메이션
 - [ ] 블록 파괴 파티클 (`Effect` 프리팹, 코드 완료 · 씬 연결/테스트 필요)
 - [x] 깊이/구역 판정 (광산 진입, 상단 4칸 귀환 구역)
+- [ ] 사운드 (`AudioManager`, 싱글톤 + DontDestroyOnLoad): 기본 BGM(일차가 바뀌어도 끊기지 않음), 걷기·벽타기(움직이는 동안 반복, `PlayerManager.IsWalking`/`IsClimbMoving`), 광석 깨기(`MiningController.OnBlockBroken`, 다이너마이트로 부서진 블록은 제외), 다이너마이트 폭발(`DynamiteThrower.OnExploded`, 단계별 크기 `explosionVolumes`), 버튼 클릭(씬의 모든 Button + 상점 칸은 `RegisterButtons`), 까마귀 울음(`BlackoutFader.OnCrowSpawned`). 소리·크기는 인스펙터에서 교체. 코드 완료 · `AudioManager` 프리팹 StartScene·MainScene 배치 완료. **미완성: 소리 파일 미연결** (프리팹 인스펙터에 클립을 넣은 뒤 테스트 필요)
 - [x] 카메라 경계 교체 (`CameraBoundsSwitcher`: `ZoneDetector.OnInMineChanged`를 받아 `CinemachineConfiner2D`의 경계를 지상용/광산용 콜라이더로 바꿈. 지상에서는 지상만, 광산 안에서는 광산만 보임. MainScene에 지상/광산 경계 콜라이더 제작·연결 완료)
 - [x] 랜턴 (동굴로 광산에 입장한 뒤 10초/칸 감소) + UI
 - [x] 랜턴 소진 → 암전 → 다음 날 (씬 재로드)
