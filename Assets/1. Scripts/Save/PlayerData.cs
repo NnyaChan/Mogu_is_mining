@@ -62,16 +62,16 @@ public class PlayerData
         return stack != null ? stack.count : 0;
     }
 
-    //최대 보유량을 넘지 않게 개수를 설정한다. 등록되지 않은 ID는 거부한다. 실제로 설정된 개수를 반환.
+    //개수를 설정한다 (0 미만은 0, 최대 보유량 없음). 소모 아이템이 아닌 ID는 거부한다. 실제로 설정된 개수를 반환.
     public int SetItemCount(string id, int count)
     {
-        if (!ItemTable.TryGetMax(id, out int max))
+        if (!ItemTable.IsConsumable(id))
         {
             Debug.LogWarning($"[세이브] 등록되지 않은 아이템 ID: {id}");
             return GetItemCount(id);
         }
 
-        count = Mathf.Clamp(count, 0, max);
+        count = Mathf.Max(0, count);
         items.RemoveAll(s => s.id == id);
         if (count > 0) items.Add(new ItemStack { id = id, count = count });
         return count;
@@ -94,12 +94,7 @@ public class PlayerData
         if (savedAtTicks < 0 || savedAtTicks > DateTime.MaxValue.Ticks) savedAtTicks = 0; //깨진 값이면 "기록 없음"으로
 
         if (items == null) items = new List<ItemStack>();
-        items.RemoveAll(s => s == null || !ItemTable.TryGetMax(s.id, out _) || s.count <= 0);
-        foreach (ItemStack s in items)
-        {
-            ItemTable.TryGetMax(s.id, out int max);
-            s.count = Mathf.Min(s.count, max);
-        }
+        items.RemoveAll(s => s == null || !ItemTable.IsConsumable(s.id) || s.count <= 0);
 
         if (todayMinerals == null) todayMinerals = new List<ItemStack>();
         todayMinerals.RemoveAll(s => s == null || s.count <= 0

@@ -14,7 +14,7 @@ public class DebugMode : MonoBehaviour
     [SerializeField] int money = 0;
     [SerializeField, Min(1)] int day = 1;
 
-    [Header("소모 아이템 보유량 (최대 보유량을 넘으면 잘림)")]
+    [Header("소모 아이템 보유량")]
     [Tooltip("순서: 다이너마이트 Lv1, Lv2, Lv3, 일회용 보조배터리, 에너지 음료, 커피")]
     [SerializeField, Min(0)] int[] itemCounts = new int[6];
 
