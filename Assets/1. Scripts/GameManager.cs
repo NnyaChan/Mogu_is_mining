@@ -26,7 +26,6 @@ public class GameManager : MonoBehaviour
     //시작 화면을 거치지 않고 게임 씬을 바로 실행했는지. true면 DebugMode가 체크박스를 자동으로 켠다.
     public bool StartedWithoutTitle { get; private set; }
 
-    [SerializeField] float blackoutSeconds = 1f; //암전 시간
     [SerializeField] BlockCatalog blockCatalog;   //정산 시 광물 가격표를 읽는다 (TestBlockCatalog 에셋)
     [SerializeField] ItemCatalog itemCatalog;     //아이템 효과 수치 (ItemCatalog 에셋). 다른 스크립트는 ItemCatalog 프로퍼티로 읽는다
     [SerializeField] string titleSceneName = "StartScene"; //시작 화면 씬 이름 (ReturnToTitle)
@@ -93,10 +92,9 @@ public class GameManager : MonoBehaviour
         yield return SaveRoutine(settlementUI);
         if (settlementUI != null) settlementUI.Hide();
 
-        //암전 연출 (까마귀 포함). 씬에 BlackoutFader가 없으면 시간만 기다린다.
+        //암전 연출 (애니메이션 + 까마귀). 씬에 BlackoutFader가 없으면 바로 재로드한다.
         BlackoutFader fader = FindAnyObjectByType<BlackoutFader>();
-        if (fader != null) yield return fader.FadeOut(blackoutSeconds);
-        else yield return new WaitForSecondsRealtime(blackoutSeconds);
+        if (fader != null) yield return fader.FadeOut();
 
         ReloadScene();
     }
