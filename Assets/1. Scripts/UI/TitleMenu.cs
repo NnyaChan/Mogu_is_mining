@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -10,6 +11,8 @@ public class TitleMenu : MonoBehaviour
     [SerializeField] SaveSlotList slotList;            //불러오기 화면 (Save tab)
     [SerializeField] SaveNamePopup namePopup;          //새로하기 시 세이브 이름 입력 창 (Save Name Input Field)
     [SerializeField] Button continueButton;            //선택: 연결하면 세이브가 없을 때 이어하기 버튼을 누를 수 없게 한다
+    [SerializeField] TMP_Text continueText;            //선택: 이어하기 버튼 글자. 누를 수 없을 때 이 글자만 흐리게 한다
+    [SerializeField, Range(0f, 1f)] float disabledAlpha = 0.4f; //이어하기를 누를 수 없을 때 글자 투명도
     [SerializeField] string gameSceneName = "MainScene"; //게임 씬 이름 (Build Profiles의 씬 목록에 있어야 한다)
 
     bool starting; //씬을 불러오는 중 (버튼 연타 방지)
@@ -26,7 +29,7 @@ public class TitleMenu : MonoBehaviour
 
         if (namePopup != null) namePopup.Close(); //이름 입력 창은 새로하기를 누를 때만 연다
 
-        if (continueButton != null) continueButton.interactable = SaveSystem.GetSlots().Count > 0;
+        SetContinueEnabled(SaveSystem.GetSlots().Count > 0);
     }
 
     void OnDestroy()
@@ -41,7 +44,14 @@ public class TitleMenu : MonoBehaviour
     //세이브를 다 지우면 이어하기 버튼을 누를 수 없게 한다 (목록 창은 열린 채로 둔다)
     void OnSlotDeleted(int remaining)
     {
-        if (continueButton != null) continueButton.interactable = remaining > 0;
+        SetContinueEnabled(remaining > 0);
+    }
+
+    //이어하기 버튼을 켜고 끈다. 꺼지면 버튼 글자(continueText)의 알파를 낮춰 누를 수 없음을 보여 준다.
+    void SetContinueEnabled(bool enabled)
+    {
+        if (continueButton != null) continueButton.interactable = enabled;
+        if (continueText != null) continueText.alpha = enabled ? 1f : disabledAlpha;
     }
 
     //이어하기: 저장된 슬롯 목록을 연다
