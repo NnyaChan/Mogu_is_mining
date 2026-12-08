@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-//암전 때 검은 화면 위를 왼쪽에서 오른쪽으로 가로질러 날아가는 까마귀. Crow 프리팹 루트에 붙인다.
-//BlackoutFader가 완전히 암전된 뒤 만들고(Fly), 화면 오른쪽 밖으로 나갈 때까지(IsDone) 기다린다.
+//암전 때 검은 화면 위를 오른쪽에서 왼쪽으로 가로질러 날아가는 까마귀. Crow 프리팹 루트에 붙인다.
+//BlackoutFader가 완전히 암전된 뒤 만들고(Fly), 화면 왼쪽 밖으로 나갈 때까지(IsDone) 기다린다.
 //Screen Space - Overlay Canvas는 모든 스프라이트보다 위에 그려지므로, 까마귀를 암전 이미지 위에 올리기 위해
 //만들 때 SpriteRenderer를 같은 스프라이트의 UI Image로 바꿔 암전 이미지의 자식으로 넣는다.
 //(Crow_Fly 애니메이션은 Transform 회전만 쓰므로 Image로 바꿔도 그대로 재생된다)
@@ -30,12 +30,12 @@ public class CrowFlyby : MonoBehaviour
         RectTransform root = (RectTransform)transform;
         root.localScale = Vector3.one * (pixelsPerUnit / parent.lossyScale.x);
 
-        //Overlay Canvas에서는 position이 곧 화면 픽셀 좌표다. 화면 왼쪽 밖, 세로 가운데에서 출발.
+        //Overlay Canvas에서는 position이 곧 화면 픽셀 좌표다. 화면 오른쪽 밖, 세로 가운데에서 출발.
         float halfWidth = bounds.extents.x * pixelsPerUnit;
         float centerOffsetX = bounds.center.x * pixelsPerUnit; //루트 기준점과 그림 중심의 차이
         float centerOffsetY = bounds.center.y * pixelsPerUnit;
-        root.position = new Vector3(-halfWidth - centerOffsetX, Screen.height * 0.5f - centerOffsetY, 0f);
-        endX = Screen.width + halfWidth - centerOffsetX;
+        root.position = new Vector3(Screen.width + halfWidth - centerOffsetX, Screen.height * 0.5f - centerOffsetY, 0f);
+        endX = -halfWidth - centerOffsetX;
 
         flying = true;
     }
@@ -44,8 +44,8 @@ public class CrowFlyby : MonoBehaviour
     {
         if (!flying) return;
 
-        transform.position += Vector3.right * (8f * pixelsPerUnit * Time.unscaledDeltaTime); //이동 속도 8유닛/초. Fly 날갯짓에 맞춘 값
-        if (transform.position.x >= endX)
+        transform.position += Vector3.left * (8f * pixelsPerUnit * Time.unscaledDeltaTime); //이동 속도 8유닛/초. Fly 날갯짓에 맞춘 값
+        if (transform.position.x <= endX)
         {
             flying = false;
             IsDone = true;
