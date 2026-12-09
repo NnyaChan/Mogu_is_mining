@@ -3,15 +3,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
-//플레이어 이동 담당: 좌우 이동, 벽타기(Shift), 앞/뒷모습 모델 전환, 바라보는 방향, Animator 파라미터 전달.
+//플레이어 이동 담당: 좌우 이동, 벽타기(Shift), 벽타기 시작 점프, 순간이동, 바닥·벽타기 가능 판정.
+//보이는 부분(모델 전환, 좌우 반전, 애니메이션)은 같은 오브젝트의 PlayerAnimation에 맡긴다.
 //일차 종료 연출(정산/암전) 중에는 입력을 받지 않는다.
 public class PlayerManager : MonoBehaviour
 {
     [SerializeField] CapsuleCollider2D collider; //플레이어의 콜라이더
     [SerializeField] Rigidbody2D rigid; //플레이어의 리지드바디
-    [SerializeField] GameObject frontModel; //지상용(앞모습) 모델. Animator 컨트롤러: Mole_Front
-    [SerializeField] GameObject backModel;  //벽타기용(뒷모습) 모델. Animator 컨트롤러: Mole_Back
-    [SerializeField] bool facesLeftByDefault = true; //모델이 기본으로 왼쪽을 보고 있는지 (좌우가 반대로 나오면 체크 해제)
     [SerializeField] private LayerMask groundLayer; //바닥으로 인식할 레이어.
     [SerializeField] int surfaceClimbRows = 1; //맵 최상단 위로 벽타기가 가능한 줄 수 (1 = 지상 한 줄)
 
@@ -29,72 +27,27 @@ public class PlayerManager : MonoBehaviour
 
     private Vector2 inputVec;
     private float speed = 3f;
-    private bool isFliped = false;
     bool isClimb = false;
-
-    //애니메이터 파라미터 (Mole_Front: IsMoving/IsMining/MineSpeed, Mole_Back: MoveX/MoveY/IsMining/MineSpeed)
-    static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
-    static readonly int IsMiningHash = Animator.StringToHash("IsMining");
-    static readonly int MoveXHash = Animator.StringToHash("MoveX");
-    static readonly int MoveYHash = Animator.StringToHash("MoveY");
-    static readonly int MineSpeedHash = Animator.StringToHash("MineSpeed"); //채굴 상태들의 Speed 배율 파라미터
-    const string FrontMineName = "Front_Mine"; //앞모습 기본 채굴 상태·클립 이름 (아래 단계를 하나도 쓸 수 없을 때 사용)
-    const string BackMineName = "Back_Mine";   //벽타기(뒷모습) 기본 채굴 상태·클립 이름
-    //다이너마이트 던지기 상태·클립 이름. Animator에 전환(transition)이 없어 코드가 직접 재생하고, 끝나면 대기 상태로 되돌린다.
-    const string FrontThrowName = "Front_Throw";
-    const string BackThrowName = "Back_Throw";
-    const string FrontIdleName = "Front_Idle";
-    const string BackIdleName = "Back_Idle";
-    //벽타기 시작 점프 상태·클립 이름 (뒷모습 컨트롤러). 클립은 제자리에서 재생하고, 실제 위로 올라가는 이동은 코드가 한다.
-    //던지기처럼 Animator에 전환이 없어 코드가 직접 재생하고, 끝나면 Back_Idle로 되돌린다.
-    const string BackClimbJumpName = "Back_Jump";
 
     //벽타기 시작 점프: 클립 길이(자동) 동안 climbJumpHeight만큼 위로 올라간다. 위가 막히면 거기서 멈춘다.
     [Header("벽타기 시작 점프")]
     [SerializeField] float climbJumpHeight = 1f; //올라가는 높이 (월드 단위, 1 = 한 칸). 곡선 값 1일 때의 높이
     [SerializeField] AnimationCurve climbJumpCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f); //시간(0~1) → 높이 비율. 애니메이션 느낌에 맞춰 조절
 
-    //채굴 애니메이션 한 단계. 채굴 시간이 maxTime(초) 이하이면 이 상태를 쓴다. 마지막 단계는 maxTime과 상관없이 그보다 느린 블록 전부.
-    //상태 이름과 클립 이름이 같아야 한다 (클립 길이를 이름으로 찾는다).
-    [System.Serializable]
-    class MineAnimTier
-    {
-        public string state;
-        public float maxTime;
-        public MineAnimTier(string state, float maxTime) { this.state = state; this.maxTime = maxTime; }
-    }
-
-    //빠른 블록일수록 가볍게 한 번, 느린 블록일수록 크게 여러 번 친다.
-    //고른 클립을 '채굴 시간 ÷ 클립 길이'(반올림, 최소 1)번 반복하고, 반복 전체가 채굴 시간과 같도록 속도를 맞춘다.
-    [Header("채굴 애니메이션 (빠른 블록 → 느린 블록 순)")]
-    [SerializeField] MineAnimTier[] frontMineTiers =
-    {
-        new MineAnimTier("Front_Mine_C", 0.4f), //가볍게 툭 (작은 스윙)
-        new MineAnimTier("Front_Mine_A", 0.8f), //보통 스윙
-        new MineAnimTier("Front_Mine_B", 0f),   //크게 휘두르기 (그보다 느린 블록 전부, 여러 번 반복)
-    };
-    [SerializeField] MineAnimTier[] backMineTiers =
-    {
-        new MineAnimTier("Back_Mine_A", 0.4f),  //가볍게 툭
-        new MineAnimTier("Back_Mine", 0.8f),    //한 번 치기
-        new MineAnimTier("Back_Mine_B", 0f),    //두 번 치기 (그보다 느린 블록 전부, 여러 번 반복)
-    };
-
-    Animator frontAnimator;
-    Animator backAnimator;
-    MiningController mining;
+    PlayerAnimation anim; //같은 오브젝트의 애니메이션 담당 (없으면 이동만 한다)
     BuffManager buffs; //커피 효과 (없으면 배율 1)
-
-    //지금 반복 재생 중인 채굴 애니메이션 (한 번 끝날 때마다 처음부터 다시 재생)
-    Animator mineAnimator;
-    int mineStateHash;
-    int mineHitsLeft; //남은 반복 횟수
     InputAction climbAction; //벽타기 키(Shift). 방향키 입력 시점에 눌림 상태를 확인한다
 
     //벽타기 시작 점프 진행 상태
     float climbJumpDuration; //클립 길이(초)
     float climbJumpElapsed;
     float climbJumpStartY;   //점프 시작 시 리지드바디 y
+
+    void Awake()
+    {
+        anim = GetComponent<PlayerAnimation>();
+        if (anim == null) Debug.LogWarning("[플레이어] 같은 오브젝트에 PlayerAnimation이 없습니다. 애니메이션·모델 전환 없이 이동만 합니다.");
+    }
 
     void Start()
     {
@@ -103,119 +56,7 @@ public class PlayerManager : MonoBehaviour
         frontTilemap = breaker.FrontTilemap;
         backTilemap = breaker.BackTilemap;
         generator = FindAnyObjectByType<RandomMapGenerator>();
-        mining = FindAnyObjectByType<MiningController>();
         buffs = FindAnyObjectByType<BuffManager>();
-
-        if (frontModel == null || backModel == null)
-        {
-            Debug.LogWarning("[플레이어] frontModel/backModel이 연결되지 않았습니다. 인스펙터에서 연결하세요.");
-            return;
-        }
-        frontAnimator = frontModel.GetComponentInChildren<Animator>(true);
-        backAnimator = backModel.GetComponentInChildren<Animator>(true);
-        //벽타기 전환으로 모델이 애니메이션 도중에 꺼질 때 파츠를 기본 자세로 되돌린다.
-        //(안 하면 중간 자세가 남은 채로 다시 켜지면서 그 자세가 새 기본값으로 기록되어 파츠 위치가 어긋난다. 인스펙터에 없는 설정)
-        if (frontAnimator != null) frontAnimator.writeDefaultValuesOnDisable = true;
-        if (backAnimator != null) backAnimator.writeDefaultValuesOnDisable = true;
-        SetClimbModel(false);
-        ApplyFlip(); //시작 방향도 같은 규칙으로 맞춘다 (뒷모습 모델의 반대 반전 포함)
-
-        if (mining != null) mining.OnMiningStarted += OnMiningStarted;
-    }
-
-    void OnDestroy()
-    {
-        if (mining != null) mining.OnMiningStarted -= OnMiningStarted;
-    }
-
-    //애니메이터 컨트롤러에서 이름이 같은 클립의 길이(초)를 찾는다. 없으면 0 (속도 보정 꺼짐)
-    float FindClipLength(Animator animator, string clipName)
-    {
-        if (animator == null || animator.runtimeAnimatorController == null) return 0f;
-        foreach (AnimationClip clip in animator.runtimeAnimatorController.animationClips)
-        {
-            if (clip.name == clipName) return clip.length;
-        }
-        Debug.LogWarning($"[플레이어] '{clipName}' 클립을 찾지 못했습니다. 채굴 애니메이션 속도 보정이 꺼집니다.");
-        return 0f;
-    }
-
-    //채굴이 (새로) 시작될 때마다 호출된다. 조준 칸이 바뀌어 다시 시작하는 경우도 포함.
-    //현재 켜진 모델(지상=앞모습, 벽타기=뒷모습)에서 채굴 시간에 맞는 채굴 애니메이션을 골라 처음부터 재생한다.
-    void OnMiningStarted(Vector3Int cell, float time)
-    {
-        if (time <= 0f) return;
-        FaceCell(cell); //애니메이션을 재생하기 전에 채굴 방향으로 먼저 돌린다 (첫 프레임부터 올바른 방향으로)
-        if (isClimb) PlayMine(backAnimator, backModel, backMineTiers, BackMineName, time);
-        else PlayMine(frontAnimator, frontModel, frontMineTiers, FrontMineName, time);
-    }
-
-    void PlayMine(Animator animator, GameObject model, MineAnimTier[] tiers, string fallbackState, float time)
-    {
-        mineHitsLeft = 0;
-        if (animator == null || model == null || !model.activeInHierarchy) return;
-
-        //채굴 시간에 맞는 단계를 고른다. 컨트롤러에 없는 단계는 건너뛰고, 하나도 없으면 기본 채굴 상태를 쓴다.
-        string state = PickMineState(animator, tiers, time) ?? fallbackState;
-        int stateHash = Animator.StringToHash(state);
-        if (!animator.HasState(0, stateHash))
-        {
-            Debug.LogWarning($"[플레이어] {animator.runtimeAnimatorController.name} 컨트롤러에 채굴 상태({state})가 없습니다.");
-            return;
-        }
-
-        //느린 블록일수록 여러 번 친다: 클립 길이에 가장 가까운 속도가 되도록 반복 횟수를 정하고, 반복 전체를 채굴 시간에 맞춘다.
-        float clipLength = FindClipLength(animator, state);
-        int hits = 1;
-        if (clipLength > 0f)
-        {
-            hits = Mathf.Max(1, Mathf.RoundToInt(time / clipLength));
-            animator.SetFloat(MineSpeedHash, clipLength * hits / time);
-        }
-
-        animator.SetBool(IsMiningHash, true); //Play 직후 Mine→Idle 전환이 한 프레임 끼어드는 것을 방지
-        animator.Play(stateHash, 0, 0f);
-
-        mineAnimator = animator;
-        mineStateHash = stateHash;
-        mineHitsLeft = hits - 1;
-    }
-
-    //채굴 시간 이하의 maxTime을 가진 첫 단계 (없으면 마지막 단계). 컨트롤러에 상태가 없는 단계는 건너뛴다. 쓸 수 있는 단계가 없으면 null.
-    static string PickMineState(Animator animator, MineAnimTier[] tiers, float time)
-    {
-        if (tiers == null) return null;
-        string picked = null;
-        for (int i = 0; i < tiers.Length; i++)
-        {
-            MineAnimTier tier = tiers[i];
-            if (tier == null || string.IsNullOrEmpty(tier.state)) continue;
-            if (!animator.HasState(0, Animator.StringToHash(tier.state)))
-            {
-                Debug.LogWarning($"[플레이어] {animator.runtimeAnimatorController.name} 컨트롤러에 채굴 상태({tier.state})가 없어 건너뜁니다.");
-                continue;
-            }
-            picked = tier.state;
-            if (i < tiers.Length - 1 && time <= tier.maxTime) break;
-        }
-        return picked;
-    }
-
-    //채굴 애니메이션이 한 번 끝나면, 남은 횟수만큼 처음부터 다시 재생한다. (넘친 시간은 다음 회차로 이어서 타이밍이 밀리지 않게)
-    void UpdateMineRepeat()
-    {
-        if (mineHitsLeft <= 0 || mineAnimator == null) return;
-        if (mining == null || !mining.IsMining || !mineAnimator.isActiveAndEnabled)
-        {
-            mineHitsLeft = 0;
-            return;
-        }
-
-        AnimatorStateInfo info = mineAnimator.GetCurrentAnimatorStateInfo(0);
-        if (info.shortNameHash != mineStateHash || info.normalizedTime < 1f) return;
-
-        mineHitsLeft--;
-        mineAnimator.Play(mineStateHash, 0, Mathf.Min(info.normalizedTime - 1f, 0.99f));
     }
 
     //일차 종료 연출(정산/암전) 중에는 입력을 받지 않고 멈춘다.
@@ -236,21 +77,7 @@ public class PlayerManager : MonoBehaviour
     public float BeginThrow()
     {
         IsThrowing = true;
-        mineHitsLeft = 0; //채굴 애니메이션 반복 중지
-
-        Animator animator = isClimb ? backAnimator : frontAnimator;
-        string state = isClimb ? BackThrowName : FrontThrowName;
-        if (animator == null || !animator.isActiveAndEnabled) return 0f;
-
-        int stateHash = Animator.StringToHash(state);
-        if (!animator.HasState(0, stateHash))
-        {
-            Debug.LogWarning($"[플레이어] {animator.runtimeAnimatorController.name} 컨트롤러에 던지기 상태({state})가 없습니다.");
-            return 0f;
-        }
-        animator.SetBool(IsMiningHash, false);
-        animator.Play(stateHash, 0, 0f);
-        return FindClipLength(animator, state);
+        return anim != null ? anim.PlayThrow() : 0f;
     }
 
     //던지기가 끝났을 때(폭발 후) 호출한다. 이동 입력을 다시 받고, 애니메이션을 대기 상태로 되돌린다.
@@ -258,10 +85,7 @@ public class PlayerManager : MonoBehaviour
     {
         if (!IsThrowing) return;
         IsThrowing = false;
-
-        Animator animator = isClimb ? backAnimator : frontAnimator;
-        int idleHash = Animator.StringToHash(isClimb ? BackIdleName : FrontIdleName);
-        if (animator != null && animator.isActiveAndEnabled && animator.HasState(0, idleHash)) animator.Play(idleHash, 0, 0f);
+        if (anim != null) anim.PlayIdle();
     }
 
     //벽타기 속도 = 기본 속도 × 클로 배율. 클로 단계는 PlayerData.clawLevel 기준이라 상위 단계가 하위 단계를 대신한다 (중첩 없음).
@@ -278,7 +102,6 @@ public class PlayerManager : MonoBehaviour
 
     void Update()
     {
-        UpdateMineRepeat();
         if (IsClimbJumping) //점프 이동은 FixedUpdate에서 처리
         {
             IsWalking = false;
@@ -319,7 +142,7 @@ public class PlayerManager : MonoBehaviour
             SetVelocity(0f, 0f); //벽타기 중 갈 수 없는 방향: 제자리에 멈춤 (중력 0이라 남은 속도로 미끄러지지 않게)
         }
 
-        UpdateFacing();
+        if (anim != null) anim.UpdateFacing(inputVec.x);
         UpdateAnimation(walking, climbMove);
 
         if (climbTime > 0) { climbTime -= Time.deltaTime; }
@@ -337,92 +160,18 @@ public class PlayerManager : MonoBehaviour
         inputVec = context.ReadValue<Vector2>();
         climbTime = 0.5f;
         if (IsThrowing || IsClimbJumping) return; //던지는 중·점프 중에는 입력만 기억하고 방향 전환·벽타기 시작은 하지 않는다 (끝나면 기억한 입력으로 바로 움직임)
-        UpdateFacing();
+        if (anim != null) anim.UpdateFacing(inputVec.x);
         ClimbCheck(); //Shift를 먼저 누른 경우 방향키 입력 시점에 벽타기를 시작한다
     }
 
-    //벽타기 여부에 따라 앞모습/뒷모습 모델 중 하나만 켠다.
-    void SetClimbModel(bool climbing)
-    {
-        if (frontModel == null || backModel == null) return;
-        frontModel.SetActive(!climbing);
-        backModel.SetActive(climbing);
-
-        if (climbing && backAnimator != null)
-        {
-            backAnimator.SetFloat(MoveXHash, 0f);
-            backAnimator.SetFloat(MoveYHash, 0f);
-            backAnimator.SetBool(IsMiningHash, false);
-        }
-    }
-
-    //활성화된 모델의 애니메이터에만 파라미터를 보낸다.
-    //채굴 중이면 걷기/벽타기 이동보다 채굴 애니메이션이 우선이다 (트랜지션에서 처리).
+    //효과음 상태를 정하고, 이동 결과를 애니메이션에 넘긴다.
     void UpdateAnimation(bool walking, Vector2 climbMove)
     {
         //효과음 상태 (벽타기 중 바닥에서 좌우로 움직여도 벽타기 소리)
         IsWalking = !isClimb && walking;
         IsClimbMoving = isClimb && (walking || climbMove != Vector2.zero);
 
-        if (isClimb)
-        {
-            if (backAnimator == null) return;
-            backAnimator.SetFloat(MoveXHash, climbMove.x);
-            backAnimator.SetFloat(MoveYHash, climbMove.y);
-            backAnimator.SetBool(IsMiningHash, mining != null && mining.IsMining);
-        }
-        else
-        {
-            if (frontAnimator == null) return;
-            frontAnimator.SetBool(IsMovingHash, walking);
-            frontAnimator.SetBool(IsMiningHash, mining != null && mining.IsMining);
-        }
-    }
-
-    //바라보는 방향을 정한다.
-    //채굴 중이면(지상·벽타기 모두) 채굴 중인 칸 쪽을 본다 (바로 위/아래 칸이면 방향 유지). 걷는 중이어도 채굴 방향이 우선.
-    //그 외에는 좌우 입력 방향을 본다. 채굴이 끝나면 다시 입력 방향으로 돌아온다.
-    void UpdateFacing()
-    {
-        if (mining != null && mining.IsMining)
-        {
-            FaceCell(mining.LockedCell);
-        }
-        else if (inputVec.x != 0)
-        {
-            SetFacing(inputVec.x > 0);
-        }
-    }
-
-    //해당 칸이 플레이어 칸의 왼쪽/오른쪽이면 그쪽을 본다. 같은 열(바로 위/아래)이면 방향 유지.
-    void FaceCell(Vector3Int cell)
-    {
-        int dx = cell.x - frontTilemap.WorldToCell(this.transform.position).x;
-        if (dx != 0) SetFacing(dx > 0);
-    }
-
-    //right: true면 오른쪽, false면 왼쪽을 보게 한다. (isFliped == true가 오른쪽)
-    void SetFacing(bool right)
-    {
-        if (isFliped == right) return;
-        isFliped = right;
-        ApplyFlip();
-    }
-
-    //본(bone) 리깅 모델이라 flipX 대신 모델 루트의 localScale.x로 좌우를 뒤집는다.
-    void ApplyFlip()
-    {
-        float sign = (isFliped == facesLeftByDefault) ? -1f : 1f;
-        FlipModel(frontModel, sign);
-        FlipModel(backModel, -sign); //뒷모습 모델은 앞모습과 기본 방향이 반대라 반대로 뒤집는다
-    }
-
-    void FlipModel(GameObject model, float sign)
-    {
-        if (model == null) return;
-        Vector3 s = model.transform.localScale;
-        s.x = Mathf.Abs(s.x) * sign;
-        model.transform.localScale = s;
+        if (anim != null) anim.SetMoveParams(walking, climbMove);
     }
 
     //PlayerInput 이벤트: Player/Climbing (Move에서도 호출)
@@ -438,7 +187,7 @@ public class PlayerManager : MonoBehaviour
             if (inputVec.y <= 0f) return; //(임시) 위 방향으로만 벽타기 시작
             climbTime = 1f; //벽타기 시작 후 1초 동안은 바닥에 닿아도 벽타기가 끝나지 않는다 (점프가 있으면 점프가 끝난 뒤 다시 채운다)
             isClimb = true;
-            SetClimbModel(true);
+            if (anim != null) anim.SetClimbModel(true);
             rigid.gravityScale = 0;
             rigid.linearVelocity = Vector2.zero; //낙하 중에 시작해도 남은 속도로 흘러가지 않게
             Debug.Log("[플레이어] 벽타기 시작");
@@ -446,27 +195,17 @@ public class PlayerManager : MonoBehaviour
         }
     }
 
-    //벽타기 시작 점프: 제자리 점프 애니메이션을 재생하고, 클립 길이 동안 코드가 위로 올린다.
+    //벽타기 시작 점프: 제자리 점프 애니메이션을 재생하고, 클립 길이 동안 위로 올린다.
     //상태나 클립을 찾지 못하면 점프 없이 바로 벽타기.
     void BeginClimbJump()
     {
-        if (backAnimator == null || !backAnimator.isActiveAndEnabled) return;
-        int stateHash = Animator.StringToHash(BackClimbJumpName);
-        if (!backAnimator.HasState(0, stateHash))
-        {
-            Debug.LogWarning($"[플레이어] {backAnimator.runtimeAnimatorController.name} 컨트롤러에 점프 상태({BackClimbJumpName})가 없어 점프 없이 벽타기를 시작합니다.");
-            return;
-        }
-        float length = FindClipLength(backAnimator, BackClimbJumpName);
+        float length = anim != null ? anim.PlayClimbJump() : 0f;
         if (length <= 0f) return;
 
         IsClimbJumping = true;
         climbJumpDuration = length;
         climbJumpElapsed = 0f;
         climbJumpStartY = rigid.position.y;
-        mineHitsLeft = 0; //채굴 애니메이션 반복 중지 (채굴 자체는 MiningController가 IsClimbJumping을 보고 취소)
-        backAnimator.SetBool(IsMiningHash, false);
-        backAnimator.Play(stateHash, 0, 0f);
         Debug.Log($"[플레이어] 벽타기 점프 시작 ({length:F2}초, 높이 {climbJumpHeight})");
     }
 
@@ -508,8 +247,7 @@ public class PlayerManager : MonoBehaviour
         IsClimbJumping = false;
         SetVelocity(0f, 0f);
         climbTime = 1f;
-        int idleHash = Animator.StringToHash(BackIdleName);
-        if (backAnimator != null && backAnimator.isActiveAndEnabled && backAnimator.HasState(0, idleHash)) backAnimator.Play(idleHash, 0, 0f);
+        if (anim != null) anim.PlayIdle();
         Debug.Log("[플레이어] 벽타기 점프 끝");
     }
 
@@ -519,7 +257,7 @@ public class PlayerManager : MonoBehaviour
         if (!isClimb) return;
         IsClimbJumping = false; //점프 도중 순간이동(구조 등)으로 끝나는 경우
         isClimb = false;
-        SetClimbModel(false);
+        if (anim != null) anim.SetClimbModel(false);
         rigid.gravityScale = 1;
         Debug.Log("[플레이어] 벽타기 종료");
     }

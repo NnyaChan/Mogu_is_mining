@@ -51,7 +51,8 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - `Shop` (`Economy/`) + `ShopUI` + `ShopSlotUI` (`UI/`): 정산 다음에 여는 인터넷 상점. 품목은 `ItemCatalog.shopItems`(목록 순서 = 화면 순서). 1개씩 구매, 소지금 이하만, 곡괭이·클로는 다음 단계 한 줄만 보임. 산 물건은 `PlayerData.pendingOrders` → 다음 날 `GameManager.OnSceneLoaded`에서 `Shop.Deliver`로 지급. "저장 중"은 상점 화면(`ISavingIndicator`)이 표시. 최대 보유량은 없다.
 - `AudioManager`: 싱글톤 + DontDestroyOnLoad. BGM·효과음(걷기/벽타기 반복, 광석 깨기, 다이너마이트 단계별 크기, 버튼 클릭, 까마귀). 소리는 인스펙터에서 교체. 씬이 열릴 때 `PlayerManager`·`MiningController.OnBlockBroken`·`DynamiteThrower.OnExploded`·`BlackoutFader.OnCrowSpawned`·씬의 모든 Button에 연결 (실행 중 만든 버튼은 `RegisterButtons`).
 - `PlayerInteractor` + `Interactable` (`Interaction/`): E키로 주변 트리거 영역을 찾아 실행. `CaveEntrance`(지상↔광산 이동), `Bed`(일차 종료).
-- `PlayerManager`: 좌우 이동, 벽타기(Shift), 앞/뒷모습 모델 전환과 Animator 파라미터 전달. 일차 종료 연출 중에는 입력이 멈춘다. 벽타기 진입 시 점프(`IsClimbJumping`: `Back_Jump` 제자리 클립 + 코드가 위로 이동, 그동안 이동·채굴·E키·다이너마이트 불가).
+- `PlayerManager`: 좌우 이동, 벽타기(Shift), 순간이동, 바닥·벽타기 가능 판정. 일차 종료 연출 중에는 입력이 멈춘다. 벽타기 진입 시 점프(`IsClimbJumping`: `Back_Jump` 제자리 클립 + 코드가 위로 이동, 그동안 이동·채굴·E키·다이너마이트 불가). 다른 스크립트는 `PlayerManager`만 본다 (`BeginThrow`/`EndThrow`, `IsThrowing` 등).
+- `PlayerAnimation`: `PlayerManager`와 같은 오브젝트. 앞/뒷모습 모델 전환, 좌우 반전, Animator 파라미터 전달, 채굴 애니메이션 단계·반복, 던지기·대기·점프 클립 재생(클립 길이 반환). `PlayerManager`가 한 방향으로만 부르고, 채굴 시작(`MiningController.OnMiningStarted`)은 직접 구독한다.
 - 시스템 간 연결은 `event Action` + `FindAnyObjectByType`로 느슨하게 연결되어 있다. 이 방식을 따를 것.
 
 ## Unity 작업 방식

@@ -42,7 +42,7 @@
 
 ## 애니메이션 상태 (✅ 구현 및 플레이 테스트 완료)
 
-플레이어 아래에 앞모습(`Mole`)·뒷모습(`Mole_Back`) 모델을 자식으로 두고, `isClimb`에 따라 한쪽만 켠다. `PlayerManager`가 활성 모델의 Animator에 파라미터를 보낸다.
+플레이어 아래에 앞모습(`Mole`)·뒷모습(`Mole_Back`) 모델을 자식으로 두고, `isClimb`에 따라 한쪽만 켠다. `PlayerManager`가 이동 결과를 `PlayerAnimation`에 넘기고, `PlayerAnimation`이 모델 전환·좌우 반전과 활성 모델의 Animator 파라미터 전달을 맡는다. (점프 클립은 `PlayerAnimation.PlayClimbJump`가 재생하고 길이를 돌려주면, `PlayerManager`가 그 시간 동안 위로 올린다)
 좌우 반전은 본 리깅이라 `flipX` 대신 모델 루트 `localScale.x`로 한다.
 
 | 모드 | 컨트롤러 | 상태 | 파라미터 / 전환 조건 |
