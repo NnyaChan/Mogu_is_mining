@@ -31,8 +31,11 @@ public class ShopSlotUI : MonoBehaviour
 
         if (iconImage != null)
         {
-            iconImage.sprite = entry.icon;
-            iconImage.enabled = entry.icon != null; //아이콘이 비어 있으면 흰 사각형 대신 숨긴다
+            //아이콘이 비어 있는 곡괭이는 ItemCatalog의 곡괭이 스프라이트를 쓴다
+            ItemCatalog catalog = GameManager.Instance != null ? GameManager.Instance.ItemCatalog : null;
+            Sprite icon = catalog != null ? catalog.GetShopIcon(entry) : entry.icon;
+            iconImage.sprite = icon;
+            iconImage.enabled = icon != null; //아이콘이 비어 있으면 흰 사각형 대신 숨긴다
             iconImage.preserveAspect = true;
         }
 

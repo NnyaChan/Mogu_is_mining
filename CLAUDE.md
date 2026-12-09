@@ -52,7 +52,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - `AudioManager`: 싱글톤 + DontDestroyOnLoad. BGM·효과음(걷기/벽타기 반복, 광석 깨기, 다이너마이트 단계별 크기, 버튼 클릭, 까마귀). 소리는 인스펙터에서 교체. 씬이 열릴 때 `PlayerManager`·`MiningController.OnBlockBroken`·`DynamiteThrower.OnExploded`·`BlackoutFader.OnCrowSpawned`·씬의 모든 Button에 연결 (실행 중 만든 버튼은 `RegisterButtons`).
 - `PlayerInteractor` + `Interactable` (`Interaction/`): E키로 주변 트리거 영역을 찾아 실행. `CaveEntrance`(지상↔광산 이동), `Bed`(일차 종료).
 - `PlayerManager`: 좌우 이동, 벽타기(Shift), 순간이동, 바닥·벽타기 가능 판정. 일차 종료 연출 중에는 입력이 멈춘다. 벽타기 진입 시 점프(`IsClimbJumping`: `Back_Jump` 제자리 클립 + 코드가 위로 이동, 그동안 이동·채굴·E키·다이너마이트 불가). 다른 스크립트는 `PlayerManager`만 본다 (`BeginThrow`/`EndThrow`, `IsThrowing` 등).
-- `PlayerAnimation`: `PlayerManager`와 같은 오브젝트. 앞/뒷모습 모델 전환, 좌우 반전, Animator 파라미터 전달, 채굴 애니메이션 단계·반복, 던지기·대기·점프 클립 재생(클립 길이 반환). `PlayerManager`가 한 방향으로만 부르고, 채굴 시작(`MiningController.OnMiningStarted`)은 직접 구독한다.
+- `PlayerAnimation`: `PlayerManager`와 같은 오브젝트. 앞/뒷모습 모델 전환, 좌우 반전, Animator 파라미터 전달, 채굴 애니메이션 단계·반복, 던지기·대기·점프 클립 재생(클립 길이 반환), 곡괭이 단계별 `Weapon` 스프라이트(`ItemCatalog.pickaxeSprites`), Lv6 마법봉 전용 채굴 애니메이션(`L_/R_Front_Magic`, `Back_Magic`). `PlayerManager`가 한 방향으로만 부르고, 채굴 시작(`MiningController.OnMiningStarted`)은 직접 구독한다.
 - 시스템 간 연결은 `event Action` + `FindAnyObjectByType`로 느슨하게 연결되어 있다. 이 방식을 따를 것.
 
 ## Unity 작업 방식

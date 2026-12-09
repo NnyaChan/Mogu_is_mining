@@ -2,13 +2,20 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 
 //플레이어 애니메이션 담당: 앞/뒷모습 모델 전환, 좌우 반전, Animator 파라미터 전달,
-//채굴 애니메이션(채굴 시간에 맞는 단계 고르기·반복 재생), 던지기·대기·벽타기 점프 클립 재생.
+//채굴 애니메이션(채굴 시간에 맞는 단계 고르기·반복 재생), 던지기·대기·벽타기 점프 클립 재생,
+//곡괭이 단계에 따른 Weapon 스프라이트 교체(ItemCatalog.pickaxeSprites)와 마법봉(Lv6) 전용 채굴 애니메이션.
 //이동·벽타기 상태는 PlayerManager가 정하고, 이 스크립트는 그 결과를 받아 보여주기만 한다. (PlayerManager와 같은 오브젝트에 붙인다)
 public class PlayerAnimation : MonoBehaviour
 {
     [SerializeField] GameObject frontModel; //지상용(앞모습) 모델. Animator 컨트롤러: Mole_Front
     [SerializeField] GameObject backModel;  //벽타기용(뒷모습) 모델. Animator 컨트롤러: Mole_Back
     [SerializeField] bool facesLeftByDefault = true; //모델이 기본으로 왼쪽을 보고 있는지 (좌우가 반대로 나오면 체크 해제)
+
+    //손에 든 도구. 곡괭이 단계가 바뀌면 ItemCatalog.pickaxeSprites의 스프라이트로 바뀐다. 비워 두면 각 모델 아래에서 이름이 "Weapon"인 오브젝트를 찾는다
+    [Header("손에 든 도구 (비우면 모델 아래 'Weapon' 오브젝트 자동 검색)")]
+    [SerializeField] SpriteRenderer frontWeapon;
+    [SerializeField] SpriteRenderer backWeapon;
+    const string WeaponObjectName = "Weapon";
 
     //애니메이터 파라미터 (Mole_Front: IsMoving/IsMining/MineSpeed, Mole_Back: MoveX/MoveY/IsMining/MineSpeed)
     static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
@@ -26,6 +33,12 @@ public class PlayerAnimation : MonoBehaviour
     //벽타기 시작 점프 상태·클립 이름 (뒷모습 컨트롤러). 클립은 제자리에서 재생하고, 실제 위로 올라가는 이동은 PlayerManager가 한다.
     //던지기처럼 Animator에 전환이 없어 코드가 직접 재생하고, 끝나면 Back_Idle로 되돌린다.
     const string BackClimbJumpName = "Back_Jump";
+    //마법봉(Lv6) 채굴 상태·클립 이름. 곡괭이 채굴 단계 대신 이것을 채굴 시간에 맞춰 한 번 재생한다.
+    //전환이 없어 코드가 직접 재생하고, 채굴이 끝나면 대기 상태로 되돌린다. 앞모습은 바라보는 방향(왼쪽 L / 오른쪽 R)에 따라 고른다.
+    const int MagicWandLevel = BlockCatalog.ToolLevelCount; //마법봉 = 마지막 곡괭이 단계
+    const string FrontMagicLeftName = "L_Front_Magic";
+    const string FrontMagicRightName = "R_Front_Magic";
+    const string BackMagicName = "Back_Magic";
 
     //채굴 애니메이션 한 단계. 채굴 시간이 maxTime(초) 이하이면 이 상태를 쓴다. 마지막 단계는 maxTime과 상관없이 그보다 느린 블록 전부.
     //상태 이름과 클립 이름이 같아야 한다 (클립 길이를 이름으로 찾는다).
@@ -66,6 +79,15 @@ public class PlayerAnimation : MonoBehaviour
     int mineStateHash;
     int mineHitsLeft; //남은 반복 횟수
 
+    //지금 재생 중인 마법봉 채굴 애니메이션 (채굴이 끝나면 대기 상태로 되돌린다). 없으면 null
+    Animator magicAnimator;
+    int magicStateHash;
+
+    int appliedWeaponLevel = -1; //Weapon 스프라이트를 마지막으로 맞춘 곡괭이 단계 (-1 = 아직 안 맞춤)
+
+    //지금 곡괭이 단계 (MiningController와 같은 기준: PlayerData.pickaxeLevel, GameManager가 없으면 1)
+    int PickaxeLevel => mining != null ? mining.ToolLevel : 1;
+
     //지금 켜진 모델의 애니메이터 (지상 = 앞모습, 벽타기 = 뒷모습)
     Animator ActiveAnimator => isClimb ? backAnimator : frontAnimator;
 
@@ -82,6 +104,8 @@ public class PlayerAnimation : MonoBehaviour
         //(안 하면 중간 자세가 남은 채로 다시 켜지면서 그 자세가 새 기본값으로 기록되어 파츠 위치가 어긋난다. 인스펙터에 없는 설정)
         if (frontAnimator != null) frontAnimator.writeDefaultValuesOnDisable = true;
         if (backAnimator != null) backAnimator.writeDefaultValuesOnDisable = true;
+        if (frontWeapon == null) frontWeapon = FindWeapon(frontModel);
+        if (backWeapon == null) backWeapon = FindWeapon(backModel);
         SetClimbModel(false);
         ApplyFlip(); //시작 방향도 같은 규칙으로 맞춘다 (뒷모습 모델의 반대 반전 포함)
     }
@@ -101,7 +125,42 @@ public class PlayerAnimation : MonoBehaviour
 
     void Update()
     {
+        UpdateWeaponSprite();
         UpdateMineRepeat();
+        UpdateMagicEnd();
+    }
+
+    // ───────── 손에 든 도구 (Weapon) ─────────
+
+    //모델 아래(자식의 자식 포함)에서 이름이 Weapon인 오브젝트의 SpriteRenderer를 찾는다. 없으면 경고 후 null
+    static SpriteRenderer FindWeapon(GameObject model)
+    {
+        foreach (Transform t in model.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name == WeaponObjectName && t.TryGetComponent(out SpriteRenderer renderer)) return renderer;
+        }
+        Debug.LogWarning($"[플레이어] {model.name} 아래에 SpriteRenderer가 있는 '{WeaponObjectName}' 오브젝트가 없습니다. PlayerAnimation 인스펙터에 직접 연결하세요.");
+        return null;
+    }
+
+    //곡괭이 단계가 바뀌면 (다음 날 배송, DebugMode 조정 포함) 앞·뒷모습 Weapon 스프라이트를 그 단계의 것으로 바꾼다.
+    void UpdateWeaponSprite()
+    {
+        int level = PickaxeLevel;
+        if (level == appliedWeaponLevel) return;
+        appliedWeaponLevel = level;
+
+        ItemCatalog catalog = GameManager.Instance != null ? GameManager.Instance.ItemCatalog : null;
+        if (catalog == null) return; //GameManager 없이 테스트 중: 씬에 넣어 둔 스프라이트 그대로
+        Sprite sprite = catalog.GetPickaxeSprite(level);
+        if (sprite == null)
+        {
+            Debug.LogWarning($"[플레이어] ItemCatalog의 곡괭이 Lv{level} 스프라이트가 비어 있어 Weapon 스프라이트를 바꾸지 않았습니다.");
+            return;
+        }
+        if (frontWeapon != null) frontWeapon.sprite = sprite;
+        if (backWeapon != null) backWeapon.sprite = sprite;
+        Debug.Log($"[플레이어] 손에 든 도구: 곡괭이 Lv{level} ({sprite.name})");
     }
 
     // ───────── 모델 전환 · 이동 파라미터 ─────────
@@ -110,6 +169,7 @@ public class PlayerAnimation : MonoBehaviour
     public void SetClimbModel(bool climbing)
     {
         isClimb = climbing;
+        magicAnimator = null; //꺼지는 모델의 마법봉 애니메이션은 더 챙기지 않는다
         if (frontModel == null || backModel == null) return;
         frontModel.SetActive(!climbing);
         backModel.SetActive(climbing);
@@ -200,6 +260,12 @@ public class PlayerAnimation : MonoBehaviour
     {
         if (time <= 0f) return;
         FaceCell(cell); //애니메이션을 재생하기 전에 채굴 방향으로 먼저 돌린다 (첫 프레임부터 올바른 방향으로)
+        if (PickaxeLevel >= MagicWandLevel) //마법봉: 전용 애니메이션 (앞모습은 바라보는 방향으로 L/R)
+        {
+            if (isClimb) PlayMagic(backAnimator, backModel, BackMagicName, time);
+            else PlayMagic(frontAnimator, frontModel, isFliped ? FrontMagicRightName : FrontMagicLeftName, time);
+            return;
+        }
         if (isClimb) PlayMine(backAnimator, backModel, backMineTiers, BackMineName, time);
         else PlayMine(frontAnimator, frontModel, frontMineTiers, FrontMineName, time);
     }
@@ -207,6 +273,7 @@ public class PlayerAnimation : MonoBehaviour
     void PlayMine(Animator animator, GameObject model, MineAnimTier[] tiers, string fallbackState, float time)
     {
         mineHitsLeft = 0;
+        magicAnimator = null;
         if (animator == null || model == null || !model.activeInHierarchy) return;
 
         //채굴 시간에 맞는 단계를 고른다. 컨트롤러에 없는 단계는 건너뛰고, 하나도 없으면 기본 채굴 상태를 쓴다.
@@ -272,6 +339,46 @@ public class PlayerAnimation : MonoBehaviour
         mineAnimator.Play(mineStateHash, 0, Mathf.Min(info.normalizedTime - 1f, 0.99f));
     }
 
+    //마법봉 채굴 애니메이션을 처음부터 한 번 재생한다. 클립 전체가 채굴 시간과 같도록 속도를 맞춘다.
+    //(속도는 MineSpeed 파라미터로 바꾸므로, Animator에서 이 상태의 Speed Multiplier에 MineSpeed가 연결돼 있어야 한다)
+    void PlayMagic(Animator animator, GameObject model, string state, float time)
+    {
+        mineHitsLeft = 0;
+        magicAnimator = null;
+        if (animator == null || model == null || !model.activeInHierarchy) return;
+
+        int stateHash = Animator.StringToHash(state);
+        if (!animator.HasState(0, stateHash))
+        {
+            Debug.LogWarning($"[플레이어] {animator.runtimeAnimatorController.name} 컨트롤러에 마법봉 상태({state})가 없습니다.");
+            return;
+        }
+
+        float clipLength = FindClipLength(animator, state);
+        if (clipLength > 0f) animator.SetFloat(MineSpeedHash, clipLength / time);
+
+        animator.SetBool(IsMiningHash, true);
+        animator.Play(stateHash, 0, 0f);
+        magicAnimator = animator;
+        magicStateHash = stateHash;
+    }
+
+    //마법봉 상태는 전환이 없으므로, 채굴이 끝나면(블록 파괴·버튼 뗌·취소) 대기 상태로 직접 되돌린다.
+    //그 사이 다른 상태(던지기 등)로 바뀌었으면 건드리지 않는다.
+    void UpdateMagicEnd()
+    {
+        if (magicAnimator == null) return;
+        if (mining != null && mining.IsMining) return;
+
+        Animator animator = magicAnimator;
+        magicAnimator = null;
+        if (!animator.isActiveAndEnabled) return;
+        if (animator.GetCurrentAnimatorStateInfo(0).shortNameHash != magicStateHash) return;
+
+        int idleHash = Animator.StringToHash(animator == backAnimator ? BackIdleName : FrontIdleName);
+        if (animator.HasState(0, idleHash)) animator.Play(idleHash, 0, 0f);
+    }
+
     // ───────── 직접 재생하는 클립 (던지기 · 대기 · 벽타기 점프) ─────────
 
     //다이너마이트 던지기 애니메이션을 처음부터 재생한다 (지상 = 앞모습, 벽타기 = 뒷모습).
@@ -279,6 +386,7 @@ public class PlayerAnimation : MonoBehaviour
     public float PlayThrow()
     {
         mineHitsLeft = 0; //채굴 애니메이션 반복 중지
+        magicAnimator = null;
         Animator animator = ActiveAnimator;
         string state = isClimb ? BackThrowName : FrontThrowName;
         if (animator == null || !animator.isActiveAndEnabled) return 0f;
@@ -317,6 +425,7 @@ public class PlayerAnimation : MonoBehaviour
         if (length <= 0f) return 0f;
 
         mineHitsLeft = 0; //채굴 애니메이션 반복 중지 (채굴 자체는 MiningController가 IsClimbJumping을 보고 취소)
+        magicAnimator = null;
         backAnimator.SetBool(IsMiningHash, false);
         backAnimator.Play(stateHash, 0, 0f);
         return length;

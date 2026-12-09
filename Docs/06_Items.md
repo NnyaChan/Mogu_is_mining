@@ -28,6 +28,11 @@
 
 ## 영구 아이템
 
+### 곡괭이 — 손에 든 모습
+
+- 단계별 수치·가격은 `03_Blocks_Mining.md`, 상점 품목은 `ItemCatalog.shopItems`의 `pickaxe_2`~`pickaxe_6`.
+- 손에 든 스프라이트: `ItemCatalog.pickaxeSprites` (Lv1~Lv6). 플레이어 `Weapon` 스프라이트가 지금 단계의 것으로 바뀐다 (→ `01_Player_Controls.md`). 상점 품목 아이콘이 비어 있으면 이 스프라이트를 아이콘으로 쓴다.
+
 ### 클로 — 벽타기 속도 영구 증가
 
 | 단계 | 효과 |

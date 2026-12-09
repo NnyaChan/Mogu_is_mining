@@ -20,6 +20,7 @@
 - [x] 랜턴 소진 → 암전 → 다음 날 (씬 재로드)
 - [x] 깊이 게이지 UI
 - [x] 캐릭터 애니메이션 (앞/뒷모습, 대기·이동·벽타기·채굴, 채굴 애니메이션 재시작 + 채굴 시간에 맞춘 속도). 채굴 애니메이션은 채굴 시간에 따라 단계별로 고른다 (`PlayerAnimation.frontMineTiers`/`backMineTiers`, 기본: 0.4초 이하 가볍게 툭 `Front_Mine_C`/`Back_Mine_A`, 0.8초 이하 보통 `Front_Mine_A`/`Back_Mine`, 그보다 느리면 크게 `Front_Mine_B`/두 번 치기 `Back_Mine_B`). 고른 클립을 '채굴 시간 ÷ 클립 길이'(반올림)번 반복해 느린 블록일수록 여러 번 친다. 애니메이션 코드는 `PlayerManager`에서 `PlayerAnimation`으로 분리함 (분리 후 플레이 테스트 전)
+- [ ] 손에 든 도구: 곡괭이 단계별 `Weapon` 스프라이트(`ItemCatalog.pickaxeSprites`), Lv6 마법봉 전용 채굴 애니메이션(`L_Front_Magic`/`R_Front_Magic`/`Back_Magic`, 채굴 시간에 맞춤). 코드 완료, 에디터 작업(Weapon 오브젝트·클립 경로·마법봉 상태 Speed 파라미터·스프라이트 연결)·플레이 테스트 전
 - [x] 세이브 (`1. Scripts/Save/`: `PlayerData`, `SaveSystem`, `ItemTable`). 일차/소지금/곡괭이/클로/아이템/배송 주문 저장, 일차 종료 시 자동저장 (임시 키 F5/F9/F12는 삭제), 곡괭이 단계는 `PlayerData.pickaxeLevel` 기준 (→ `09_Save_Data_Test.md`)
 - [x] 해당 일차의 획득 광물 저장 (`MiningController.OnBlockMined` → `GameManager` → `PlayerData.todayMinerals`, 흙 제외)
 - [x] 일차 기능: 랜턴 소진 → 암전 → Day+1 → 자동저장 → 씬 재로드. 지상(광산 밖)에서 랜턴이 닳지 않아 하루가 끝나지 않는 것은 **정상(의도된 설계)**. 까마귀 회수·귀가/취침 등 나머지는 연출 영역이라 아래 "순서 목록에 없는 것"으로 이동

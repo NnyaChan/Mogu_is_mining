@@ -22,8 +22,13 @@ public class ItemCatalog : ScriptableObject
 {
     public const int DynamiteLevelCount = 3; //다이너마이트 Lv1~3
 
+    [Header("곡괭이 (영구): 손에 든 스프라이트 [곡괭이 단계]")]
+    [Tooltip("순서: Lv1(기본 지급) ~ Lv6(마법봉). 플레이어 앞·뒷모습 모델의 Weapon 스프라이트가 지금 단계의 것으로 바뀐다.")]
+    //상점 품목(pickaxe_N)의 아이콘이 비어 있으면 이 스프라이트를 아이콘으로 쓴다")]
+    public Sprite[] pickaxeSprites = new Sprite[BlockCatalog.ToolLevelCount];
+
     [Header("클로 (영구): 벽타기 속도 배율 [클로 단계]")]
-    [Tooltip("순서: 없음(0), 클로 +1, +2, +3. 벽타기 속도 = 기본 속도 × 배율")]
+    [Tooltip("순서: ㄴ없음(0), 클로 +1, +2, +3. 벽타기 속도 = 기본 속도 × 배율")]
     public float[] clawClimbMultipliers = { 1f, 1.1f, 1.2f, 1.3f };
 
     [Header("일회용 보조배터리")]
@@ -78,6 +83,23 @@ public class ItemCatalog : ScriptableObject
         return shopItems.Find(e => e != null && e.id == id);
     }
 
+    //곡괭이 단계(1~6)의 손에 든 스프라이트. 표 밖이거나 비어 있으면 null
+    public Sprite GetPickaxeSprite(int level)
+    {
+        int i = level - 1;
+        if (pickaxeSprites == null || i < 0 || i >= pickaxeSprites.Length) return null;
+        return pickaxeSprites[i];
+    }
+
+    //상점 칸에 보일 아이콘. 품목 아이콘이 비어 있는 곡괭이는 손에 든 스프라이트를 쓴다
+    public Sprite GetShopIcon(ShopEntry entry)
+    {
+        if (entry == null) return null;
+        if (entry.icon != null) return entry.icon;
+        int pickaxe = ItemTable.GetPickaxeLevel(entry.id);
+        return pickaxe > 0 ? GetPickaxeSprite(pickaxe) : null;
+    }
+
     //다이너마이트 단계(1~3)와 층 인덱스(0~4)의 파괴 반경. 표 밖이면 0 (사용 불가로 처리)
     public int GetDynamiteRadius(int level, int floorIndex)
     {
@@ -100,6 +122,9 @@ public class ItemCatalog : ScriptableObject
         int need = PlayerData.MaxClawLevel + 1;
         if (clawClimbMultipliers == null || clawClimbMultipliers.Length != need)
             Debug.LogWarning($"[아이템] {name}: clawClimbMultipliers는 {need}칸(없음, +1, +2, +3)이어야 합니다.");
+
+        if (pickaxeSprites == null || pickaxeSprites.Length != BlockCatalog.ToolLevelCount)
+            Debug.LogWarning($"[아이템] {name}: pickaxeSprites는 {BlockCatalog.ToolLevelCount}칸(곡괭이 Lv1~Lv6)이어야 합니다.");
 
         int radiusCells = DynamiteLevelCount * BlockCatalog.FloorCount;
         if (dynamiteRadius == null || dynamiteRadius.Length != radiusCells)
