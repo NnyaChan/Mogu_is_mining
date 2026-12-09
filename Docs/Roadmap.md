@@ -35,6 +35,8 @@
 - [x] 암전 애니메이션: `BlackoutFader.animator`의 기본 상태(Entry에 연결된 상태, 이름 무관)를 0초부터 한 바퀴 끝까지 재생한 뒤 까마귀 → 씬 재로드. 새 일차 시작 시 밝아지는 연출은 없음(바로 밝은 화면). Animator가 없으면 암전 없이 넘어간다 (투명도 페이드 코드와 `GameManager.blackoutSeconds`는 삭제)
 - [x] 암전 까마귀 연출 (`UI/CrowFlyby`, `BlackoutFader.crowPrefab`): 완전히 암전된 뒤 까마귀(`Crow` 프리팹, `Crow_Fly` 루프)가 화면 세로 가운데를 오른쪽 밖 → 왼쪽 밖으로 지나가고, 다 지나가면 씬 재로드. 오늘 획득액이 0인 날은 까마귀 없이 암전 후 바로 재로드(`FadeOut(withCrow)`). Overlay 암전 위에 그리기 위해 실행 시 SpriteRenderer를 UI Image로 바꿔 암전 이미지의 자식으로 넣는다 (이동은 `Update`에서 직접 계산 → 아래 "수정 필요" 참고)
 
+- [ ] 설정 창 (`UI/SettingsMenu`): ESC(임시 키, PlayerInput `Player/Pause`)로 열고 닫음. 열려 있는 동안 일시정지(`GameManager.SetPaused` → `Time.timeScale = 0` + `IsPlaying` false). 배경음/효과음 크기 슬라이더(`AudioManager.BgmVolume`/`SfxVolume`, 항목별 크기에 곱함, PlayerPrefs 저장), 계속하기, 메인화면으로 → 저장 안 됨 안내 창(메인화면으로 = `GameManager.ReturnToTitle` / 게임으로 돌아가기). 일시정지 중 누른 클릭은 채굴로 이어지지 않음(`TileBreaker`). 코드 완료, **입력 액션 추가·씬 배치·플레이 테스트 전**. 설정 창 아트·정식 키는 미정
+
 ## 🔜 개발 예정 순서 (사용자 확정)
 
 > 이 순서대로 진행한다. 순서를 바꾸자고 제안할 수는 있지만 임의로 건너뛰지 말 것.
