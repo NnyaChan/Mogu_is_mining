@@ -13,6 +13,8 @@ using UnityEngine.UI;
 //  다이너마이트  ← DynamiteThrower.OnExploded(단계) → 단계별 크기
 //  까마귀        ← BlackoutFader.OnCrowSpawned
 //  버튼 클릭     ← 씬의 모든 Button (꺼져 있는 것 포함). 실행 중에 만든 버튼은 RegisterButtons로 등록한다
+//
+//설정 창의 배경음/효과음 크기(BgmVolume, SfxVolume, 0~1)는 항목별 크기에 곱해진다. 세이브 슬롯과 무관한 기기 설정이라 PlayerPrefs에 저장한다.
 public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance { get; private set; }
@@ -44,6 +46,26 @@ public class AudioManager : MonoBehaviour
     [SerializeField] AudioClip crowClip;
     [SerializeField, Range(0f, 1f)] float crowVolume = 0.8f;
 
+    const string BgmVolumeKey = "Settings.BgmVolume";
+    const string SfxVolumeKey = "Settings.SfxVolume";
+
+    //설정 창 배경음 크기 (0~1). 바꾸면 바로 반영되고 PlayerPrefs에 저장된다
+    public float BgmVolume
+    {
+        get => bgmMaster;
+        set { bgmMaster = Mathf.Clamp01(value); PlayerPrefs.SetFloat(BgmVolumeKey, bgmMaster); }
+    }
+
+    //설정 창 효과음 크기 (0~1). 걷기·벽타기·채굴·폭발·버튼·까마귀 모두에 곱해진다
+    public float SfxVolume
+    {
+        get => sfxMaster;
+        set { sfxMaster = Mathf.Clamp01(value); PlayerPrefs.SetFloat(SfxVolumeKey, sfxMaster); }
+    }
+
+    float bgmMaster = 1f;
+    float sfxMaster = 1f;
+
     AudioSource bgmSource;
     AudioSource moveSource; //걷기·벽타기 반복용
     AudioSource sfxSource;  //한 번 재생하는 효과음용
@@ -63,6 +85,9 @@ public class AudioManager : MonoBehaviour
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
+
+        bgmMaster = PlayerPrefs.GetFloat(BgmVolumeKey, 1f);
+        sfxMaster = PlayerPrefs.GetFloat(SfxVolumeKey, 1f);
 
         bgmSource = CreateSource(true);
         moveSource = CreateSource(true);
@@ -92,7 +117,7 @@ public class AudioManager : MonoBehaviour
     {
         if (Instance != this) return; //파괴 대기 중인 두 번째 AudioManager
         UpdateMoveSound();
-        bgmSource.volume = bgmVolume; //플레이 중 인스펙터에서 바꾼 크기를 바로 반영
+        bgmSource.volume = bgmVolume * bgmMaster; //플레이 중 인스펙터·설정 창에서 바꾼 크기를 바로 반영
     }
 
     // ───── 배경음 ─────
@@ -102,7 +127,7 @@ public class AudioManager : MonoBehaviour
         if (bgm == null) return;
         if (bgmSource.clip == bgm && bgmSource.isPlaying) return;
         bgmSource.clip = bgm;
-        bgmSource.volume = bgmVolume;
+        bgmSource.volume = bgmVolume * bgmMaster;
         bgmSource.Play();
     }
 
@@ -125,7 +150,7 @@ public class AudioManager : MonoBehaviour
             return;
         }
 
-        moveSource.volume = volume;
+        moveSource.volume = volume * sfxMaster;
         if (moveSource.clip != clip || !moveSource.isPlaying)
         {
             moveSource.clip = clip;
@@ -155,7 +180,7 @@ public class AudioManager : MonoBehaviour
     void PlayOneShot(AudioClip clip, float volume)
     {
         if (clip == null) return; //소리를 아직 넣지 않은 항목은 조용히 넘어간다
-        sfxSource.PlayOneShot(clip, volume);
+        sfxSource.PlayOneShot(clip, volume * sfxMaster);
     }
 
     // ───── 버튼 ─────
