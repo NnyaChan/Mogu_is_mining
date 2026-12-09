@@ -15,7 +15,8 @@ public class GameManager : MonoBehaviour
     public static GameManager Instance { get; private set; } //싱글톤 사용으로 접근성 높임
 
     public GameState State { get; private set; } = GameState.Playing;
-    public bool IsPlaying => State == GameState.Playing;
+    public bool IsPlaying => State == GameState.Playing && !IsPaused; //일시정지(설정 창) 중에도 false → 이동·채굴·랜턴·아이템이 멈춘다
+    public bool IsPaused { get; private set; } //설정 창이 열려 게임이 멈춘 상태 (SetPaused)
     public PlayerData Data { get; private set; } //세이브 대상 플레이어 데이터. 씬을 다시 불러와도 유지된다
     public int Day => Data.day;
     public ItemCatalog ItemCatalog => itemCatalog; //아이템 효과 수치. 연결되지 않았으면 null
@@ -157,8 +158,19 @@ public class GameManager : MonoBehaviour
     public void ReturnToTitle()
     {
         StopAllCoroutines();
+        SetPaused(false); //설정 창에서 나가는 경우 멈춘 시간을 되돌린다
         ReloadCurrentSlot(); //메모리에 쌓인 오늘 광물 등을 버리고 마지막 저장 상태로 되돌린다
         SceneManager.LoadScene(titleSceneName);
+    }
+
+    //일시정지 (설정 창이 열고 닫는다). 멈추는 동안 Time.timeScale = 0이라 물리·애니메이션·버프·다이너마이트 대기 시간도 멈춘다.
+    //입력과 랜턴은 IsPlaying(= 진행 중 && 일시정지 아님)으로 막는다. 정산·암전 연출은 실제 시간으로 돌므로 그 중에는 멈추지 않는다.
+    public void SetPaused(bool paused)
+    {
+        if (IsPaused == paused) return;
+        IsPaused = paused;
+        Time.timeScale = paused ? 0f : 1f;
+        Debug.Log(paused ? "[일시정지] 게임 정지" : "[일시정지] 게임 재개");
     }
 
     void ReloadScene()
@@ -202,6 +214,7 @@ public class GameManager : MonoBehaviour
         }
 
         State = GameState.Playing;
+        SetPaused(false); //멈춘 채로 씬이 바뀌어도 새 씬은 흐르는 시간으로 시작
         Debug.Log($"[{Day}일차 시작]");
     }
 }

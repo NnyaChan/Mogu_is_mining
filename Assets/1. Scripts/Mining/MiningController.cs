@@ -70,7 +70,7 @@ public class MiningController : MonoBehaviour
         // ── 채굴 중: 진행 또는 취소 판정 ──
         if (IsMining)
         {
-            if (!playing) { Cancel("일차 종료"); return; }
+            if (!playing) { Cancel("일차 종료 또는 일시정지"); return; }
             if (locked) { Cancel("다이너마이트 사용"); return; }
             if (ClimbJumping) { Cancel("벽타기 점프"); return; }
             if (!pressed) { Cancel("채굴 버튼을 뗌"); return; }

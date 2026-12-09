@@ -113,6 +113,8 @@ public class TileBreaker : MonoBehaviour
         {
             //인벤토리(칸·토글·펼친 패널)를 누른 클릭이면 뒤의 블록을 캐지 않는다 (뗄 때까지 채굴 안 함)
             if (inventoryUI != null && inventoryUI.IsPointerOver) return;
+            //일시정지 중(설정 창)에 누른 클릭은 버튼용이다. 계속하기를 누르고 바로 뒤의 블록을 캐지 않도록, 떼었다 다시 누를 때까지 무시한다
+            if (GameManager.Instance != null && GameManager.Instance.IsPaused) return;
             minePressed = true;
             minePressedFrame = Time.frameCount;
         }
