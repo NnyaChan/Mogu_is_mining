@@ -20,6 +20,7 @@ public class GameManager : MonoBehaviour
     public PlayerData Data { get; private set; } //세이브 대상 플레이어 데이터. 씬을 다시 불러와도 유지된다
     public int Day => Data.day;
     public ItemCatalog ItemCatalog => itemCatalog; //아이템 효과 수치. 연결되지 않았으면 null
+    public MarketEvent TodayMarketEvent { get; private set; } //오늘의 시세 이벤트 (없는 날은 null). 게임 씬이 열릴 때 고른다
 
     //디버그 세션: DebugMode를 한 번이라도 켜면 이번 실행이 끝날 때까지 true.
     //이 동안의 자동저장은 save_debug.json에만 일어나고, 지금 슬롯의 세이브 파일은 변경되지 않는다.
@@ -30,6 +31,7 @@ public class GameManager : MonoBehaviour
 
     [SerializeField] BlockCatalog blockCatalog;   //정산 시 광물 가격표를 읽는다 (TestBlockCatalog 에셋)
     [SerializeField] ItemCatalog itemCatalog;     //아이템 효과 수치 (ItemCatalog 에셋). 다른 스크립트는 ItemCatalog 프로퍼티로 읽는다
+    [SerializeField] MarketEventCatalog marketEventCatalog; //시세 이벤트 목록 + 발생 규칙 (MarketEventCatalog 에셋)
     [SerializeField] string titleSceneName = "StartScene"; //시작 화면 씬 이름 (ReturnToTitle)
     [SerializeField] int rescueCost = 100;        //조난(지하에서 일차 종료) 시 구출비용(G). 소지금이 모자라면 마이너스가 된다
 
@@ -52,6 +54,7 @@ public class GameManager : MonoBehaviour
             }
             ReloadCurrentSlot();
             if (itemCatalog == null) Debug.LogError("[아이템] GameManager에 ItemCatalog가 연결되지 않았습니다. 아이템 효과가 동작하지 않습니다.");
+            if (marketEventCatalog == null) Debug.LogWarning("[시세] GameManager에 MarketEventCatalog가 연결되지 않았습니다. 시세 이벤트가 발생하지 않습니다.");
         }
         // 인스턴스가 이미 할당돼있다면(2개 이상이라면) 파괴합니다.
         // (씬을 다시 불러오면 씬 안에 있는 GameManager가 여기로 들어와 파괴됩니다. 정상입니다.)
@@ -84,7 +87,7 @@ public class GameManager : MonoBehaviour
         if (stranded) Settlement.ApplyRescuePenalty(Data);
 
         //정산 (밤 흐름: 정산 → 저장 → 잠자기). 정산 화면이 씬에 없으면 화면 없이 바로 처리한다.
-        SettlementReport report = Settlement.Calculate(Data, blockCatalog, stranded ? rescueCost : 0);
+        SettlementReport report = Settlement.Calculate(Data, blockCatalog, stranded ? rescueCost : 0, TodayMarketEvent); //오늘 시세 이벤트 광물은 이벤트 가격
         SettlementUI settlementUI = FindAnyObjectByType<SettlementUI>(FindObjectsInactive.Include);
         if (settlementUI != null) yield return settlementUI.Show(report, Data.money);
         Settlement.Apply(Data, report);
@@ -211,7 +214,9 @@ public class GameManager : MonoBehaviour
         {
             mining.OnBlockMined += OnBlockMined;
             DeliverOrders();
+            TodayMarketEvent = MarketEvents.Roll(Data, marketEventCatalog); //발생 기록은 메모리에만 넣고 이날 밤 저장된다
         }
+        else TodayMarketEvent = null;
 
         State = GameState.Playing;
         SetPaused(false); //멈춘 채로 씬이 바뀌어도 새 씬은 흐르는 시간으로 시작

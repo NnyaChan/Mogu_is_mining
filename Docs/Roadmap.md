@@ -54,19 +54,42 @@
 3. [ ] **인터넷 쇼핑**: 곡괭이 강화 + 아이템 구입 (**미완성**: 코드 완료 2026-12-04, 상점 아트 수급 문제로 씬 배치·테스트 전. 상점 화면이 씬에 없으면 상점을 건너뛰고 바로 저장하므로 게임 진행은 문제없음)
    - 완료: 정산 → 상점 → 저장 흐름(`GameManager`), 품목 데이터 `ItemCatalog.shopItems`, 계산 `Economy/Shop`(1개씩 구매, 소지금 이하만, 곡괭이·클로는 앞 단계부터 순서대로 여러 단계 가능), 화면 `UI/ShopUI` + `UI/ShopSlotUI`(보유 골드, 품목 목록, 넘어가기, "저장 중"), 다음 날 시작 때 배송 대기 목록 지급(`Shop.Deliver`, 인벤토리 칸 갱신). 최대 보유량 폐지
    - 완료: `TestItemCatalog` 에셋에 14개 품목 아이콘 연결
-   - 남은 것 (Unity 에디터에서):
-     1. 상점 칸 프리팹 만들기: 루트에 `ShopSlotUI`, 자식으로 아이콘 Image / 이름 TMP / 가격 TMP / 설명 TMP(선택) / 구매 Button → 인스펙터 연결
-     2. MainScene Canvas에 상점 화면 배치: 패널(평소엔 꺼 둠) 안에 보유 골드 TMP, Scroll View(Content에 Vertical Layout Group + Content Size Fitter 권장), 넘어가기 버튼, "저장 중" 텍스트(선택, 꺼 둠)
-     3. 켜져 있는 오브젝트에 `ShopUI`를 붙이고 `panel` / `moneyText` / `slotPrefab` / `content` / `nextButton` 연결 (`scrollRect`, `savingText`는 선택). 필수 4개(`panel`·`nextButton`·`slotPrefab`·`content`) 중 하나라도 비면 상점을 건너뛴다
-     4. 플레이 테스트 (DebugMode로 소지금 올려서): 정산 → 상점 전환, 구매 시 골드 차감, 곡괭이·클로는 다음 단계 한 줄만 보임, 돈 부족 시 구매 버튼 꺼짐, 넘어가기 → "저장 중" → 암전, 다음 날 아이템·곡괭이/클로 단계 지급과 인벤토리 칸 갱신
+   - 남은 것: Unity 에디터 작업 (→ 아래 "Unity 에디터에서 적용할 작업"의 A)
 4. [ ] **아이템별 개별 기능** (씬 연결·플레이 테스트 완료 2026-12-04. 남은 것은 아트·안내 문구)
    - 완료: 클로(벽타기 속도 × 클로 배율, `PlayerManager.ClimbSpeed`), 보조배터리(랜턴 3칸 회복, 가득 차 있으면 소모 안 함, `LanternManager.RestoreSegments`), 효과 수치 에셋 `ItemCatalog`(`GameManager.itemCatalog`로 연결, 상점 때 가격 등 항목 추가), `BuffManager`(지속 효과 남은 시간·배율, 효과 중 다시 쓰면 시간 추가) + 에너지 음료(20초, 채굴 시간 ÷1.2) / 커피(10초, 걷기·벽타기 ×1.2)
    - 완료: 다이너마이트 Lv1~3 (`Item/DynamiteThrower`: 채굴 취소 + 던지기 애니메이션(발밑 그림 표시 없음) → 애니메이션이 끝나면 사용한 칸 중심 원형 범위 파괴, 광물 획득. 사용 불가 층은 소모만. 던지는 동안 이동·벽타기·E키·채굴 불가, 다이너마이트 중복 사용 불가)
    - 남은 것: 폭발 이펙트 아트, 사용 불가 안내 문구
    - 다이너마이트 확정 사항 (2026-12-03): 던지기 애니메이션이 끝난 뒤 폭발, 던지기부터 폭발까지 플레이어 이동 불가, 폭발 중심 = 사용한 칸
 5. [ ] **뉴스 (시세 변동 기능)**
+   - 완료 (2026-12-09, 코드): 광산 입구 옆 표지판 상호작용(`Interaction/EventSign`) → 시세 이벤트 창(`UI/MarketEventUI`: 이벤트 그림·하단 문구·결과·닫기, 열려 있는 동안 일시정지, 이벤트 없는 날은 반응 없음), 이벤트 데이터 `MarketEventCatalog`(SO, 8종 초기값), 그날 이벤트 선택 `Economy/MarketEvents`(4일차 확정, 이후 1/4, 20일차까지 중복 없음, 최근 10일 최대 3개, 슬롯 시드로 고정), 발생 기록 저장(`PlayerData.marketEventHistory`), 정산 가격 반영
+   - 남은 것: Unity 에디터 작업 (→ 아래 "Unity 에디터에서 적용할 작업"의 B)
 6. [ ] **구매한 물건 획득 연출** (풍선 배송)
 7. [ ] **빌드 테스트 및 오류 수정**
+
+### 🛠 Unity 에디터에서 적용할 작업
+
+> 코드는 끝났고 에디터에서 사용자가 해야 하는 일만 모은 목록. 끝나면 체크하고 해당 항목을 "구현 완료"로 옮긴다.
+
+#### A. 인터넷 상점 (3번)
+
+- [ ] **상점 칸 프리팹**: 루트에 `ShopSlotUI`, 자식으로 아이콘 Image / 이름 TMP / 가격 TMP / 설명 TMP(선택) / 구매 Button → 인스펙터 연결
+- [ ] **상점 화면 배치** (MainScene Canvas): 패널(평소엔 꺼 둠) 안에 보유 골드 TMP, Scroll View(Content에 Vertical Layout Group + Content Size Fitter 권장), 넘어가기 버튼, "저장 중" 텍스트(선택, 꺼 둠)
+- [ ] **`ShopUI` 연결**: 켜져 있는 오브젝트에 `ShopUI`를 붙이고 `panel` / `moneyText` / `slotPrefab` / `content` / `nextButton` 연결 (`scrollRect`, `savingText`는 선택). 필수 4개(`panel`·`nextButton`·`slotPrefab`·`content`) 중 하나라도 비면 상점을 건너뛴다
+- [ ] **플레이 테스트** (DebugMode로 소지금 올려서): 정산 → 상점 전환, 구매 시 골드 차감, 곡괭이·클로는 다음 단계 한 줄만 보임, 돈 부족 시 구매 버튼 꺼짐, 넘어가기 → "저장 중" → 암전, 다음 날 아이템·곡괭이/클로 단계 지급과 인벤토리 칸 갱신
+
+#### B. 시세 이벤트 (5번)
+
+- [ ] **에셋 만들기**: `3. Prefabs/ScriptableObject/`에서 Create → MyGame → Market Event Catalog. 이벤트 8개와 발생 규칙은 기획값으로 미리 채워져 있으니 이벤트마다 `image`(이벤트 내용 그림)만 넣는다. 하단 문구·결과 문구는 필요하면 인스펙터에서 수정
+- [ ] **`GameManager` 연결**: `Market Event Catalog` 칸에 위 에셋 연결 (비어 있으면 이벤트가 발생하지 않음)
+- [ ] **표지판 판정 영역**: `Interactable` 아래에 자식 오브젝트 → Collider2D(**Is Trigger**) + 다른 상호작용 오브젝트와 같은 레이어 → **이 콜라이더 오브젝트에** `EventSign` 붙이기 (그림 오브젝트 `EventSing`에 붙이면 E키가 인식되지 않음)
+- [ ] **시세 이벤트 창 배치** (MainScene Canvas): 패널(평소엔 꺼 둠) 안에 뒷 배경, 이벤트 그림 Image, 하단 문구 TMP, 이벤트 결과 TMP, 닫기 Button
+- [ ] **`MarketEventUI` 연결**: Canvas 아래 켜져 있는 오브젝트에 붙이고 `panel` / `eventImage` / `captionText` / `resultText` / `closeButton` 연결
+- [ ] **플레이 테스트**:
+  - DebugMode로 일차를 3으로 두고 하루를 끝내면 4일차에 이벤트 확정 (Console `[시세] 4일차 이벤트: ...`)
+  - 표지판에서 E → 창이 뜨고 캐릭터·시간이 멈춤, ESC로 설정 창이 열리지 않음, 닫기 → 다시 움직임
+  - 이벤트가 없는 날(1~3일차)은 E를 눌러도 반응 없음
+  - 이벤트 광물을 캐서 정산하면 이벤트 가격으로 계산됨
+  - 하루 도중 메인화면으로 나갔다 다시 들어와도 같은 이벤트
 
 ### 도전 영역 (여유가 있을 때)
 
@@ -85,7 +108,6 @@
 
 구현 전 사용자에게 확인할 것.
 
-- 시세 변동 폭, 하루에 변동되는 광물 수
 - 구출 비용 금액 (지금은 `GameManager.rescueCost` 임시 100G 고정. 마이너스 계좌는 한도 없음으로 확정)
 - Lv3 곡괭이의 흑요석 채굴 가능 여부 (시트 빈칸, 코드 0.9초)
 - Lv3~Lv5 곡괭이 이름 (지금은 `ItemCatalog.shopItems`에 임시 이름 "곡괭이 Lv3" 등. 정해지면 인스펙터에서 수정)

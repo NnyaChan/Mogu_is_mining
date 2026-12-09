@@ -10,6 +10,14 @@ public class ItemStack
     public int count;
 }
 
+//시세 이벤트 발생 기록 한 줄 (몇 일차에 어떤 이벤트가 발생했는지)
+[Serializable]
+public class MarketEventRecord
+{
+    public int day;
+    public string id; //MarketEventCatalog의 이벤트 ID
+}
+
 //세이브 대상 플레이어 데이터. 필드를 추가하는 것은 안전하지만(기존 세이브는 기본값으로 채워짐),
 //이름/타입을 바꾸면 기존 세이브를 읽지 못하므로 version을 올리고 변환을 고려할 것. (→ Docs/09_Save_Data_Test.md)
 [Serializable]
@@ -34,6 +42,11 @@ public class PlayerData
     //획득한 광물 (id = BlockType 이름, 예: "Gold"). 흙은 집계하지 않는다.
     //일차 종료 시 정산(Settlement.Apply)되면 비워진다.
     public List<ItemStack> todayMinerals = new List<ItemStack>();
+
+    //시세 이벤트 (MarketEvents.Roll). 시드는 슬롯마다 한 번 정해져 같은 날은 항상 같은 결과가 나오게 한다.
+    //(기존 세이브에 값이 없으면 새로 정해진 값이 그날 밤 저장된다)
+    public int marketSeed = Guid.NewGuid().GetHashCode();
+    public List<MarketEventRecord> marketEventHistory = new List<MarketEventRecord>(); //발생한 이벤트 기록 (중복 금지, 최근 10일 제한 판정용)
 
     public void AddMineral(BlockType type, int amount = 1)
     {
@@ -112,5 +125,8 @@ public class PlayerData
 
         if (pendingOrders == null) pendingOrders = new List<ItemStack>();
         pendingOrders.RemoveAll(s => s == null || !ItemTable.IsKnown(s.id) || s.count <= 0); //알 수 없는 주문은 버림
+
+        if (marketEventHistory == null) marketEventHistory = new List<MarketEventRecord>();
+        marketEventHistory.RemoveAll(r => r == null || string.IsNullOrEmpty(r.id));
     }
 }

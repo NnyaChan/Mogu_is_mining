@@ -64,6 +64,7 @@ public class SettingsMenu : MonoBehaviour
         GameManager gm = GameManager.Instance;
         if (gm == null) return;
         if (gm.State != GameState.Playing) return; //정산·상점·암전 중에는 열지 않는다
+        if (gm.IsPaused) return; //다른 창(시세 이벤트 창 등)이 게임을 멈춘 중에는 열지 않는다 (닫을 때 멈춤이 먼저 풀리는 것 방지)
         if (SaveFailPopup.IsAnyOpen) return;
 
         //지금 크기를 슬라이더에 표시 (값 변경 이벤트는 보내지 않는다)

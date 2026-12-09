@@ -51,6 +51,11 @@ public class CameraBoundsSwitcher : MonoBehaviour
 
         confiner.BoundingShape2D = target;
         confiner.InvalidateBoundingShapeCache(); //바꾼 모양을 다시 계산하게 한다 (안 하면 이전 경계를 계속 씀)
+
+        //이전 프레임 상태를 버려서 감쇠(Follow 감쇠·Confiner 감쇠·룩어헤드)를 모두 건너뛰고 새 위치로 바로 붙는다.
+        //이게 없으면 경계가 바뀐 뒤 카메라가 옛 위치에서 새 경계 안쪽으로 미끄러지며 튄다.
+        if (confiner.ComponentOwner != null) confiner.ComponentOwner.PreviousStateIsValid = false;
+
         Debug.Log($"[카메라] 경계 교체: {target.name}");
     }
 }

@@ -45,7 +45,8 @@ public static class Settlement
     }
 
     //rescueCost: 조난 구출비용 (조난이 아니면 0)
-    public static SettlementReport Calculate(PlayerData data, BlockCatalog catalog, int rescueCost = 0)
+    //marketEvent: 오늘의 시세 이벤트 (없으면 null). 해당 광물은 기본 가격 대신 이벤트 가격으로 계산한다
+    public static SettlementReport Calculate(PlayerData data, BlockCatalog catalog, int rescueCost = 0, MarketEvent marketEvent = null)
     {
         SettlementReport report = new SettlementReport { rescueCost = rescueCost };
         if (catalog == null) Debug.LogError("[정산] BlockCatalog가 연결되지 않아 모든 광물이 0G로 계산됩니다. GameManager 인스펙터를 확인하세요.");
@@ -56,7 +57,8 @@ public static class Settlement
             {
                 type = type,
                 count = stack.count,
-                unitPrice = catalog != null ? catalog.GetBasePrice(type) : 0,
+                unitPrice = (marketEvent != null && marketEvent.mineral == type) ? marketEvent.eventPrice
+                          : catalog != null ? catalog.GetBasePrice(type) : 0,
                 icon = catalog != null ? catalog.GetIcon(type) : null,
             });
         }
