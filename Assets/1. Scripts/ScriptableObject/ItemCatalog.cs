@@ -28,7 +28,7 @@ public class ItemCatalog : ScriptableObject
     public Sprite[] pickaxeSprites = new Sprite[BlockCatalog.ToolLevelCount];
 
     [Header("클로 (영구): 벽타기 속도 배율 [클로 단계]")]
-    [Tooltip("순서: ㄴ없음(0), 클로 +1, +2, +3. 벽타기 속도 = 기본 속도 × 배율")]
+    [Tooltip("순서: 없음(0), 클로 +1, +2, +3. 벽타기 속도 = 기본 속도 × 배율")]
     public float[] clawClimbMultipliers = { 1f, 1.1f, 1.2f, 1.3f };
 
     [Header("일회용 보조배터리")]
