@@ -44,6 +44,11 @@ public class MiningController : MonoBehaviour
     public float Progress => (IsMining && duration > 0f) ? Mathf.Clamp01(elapsed / duration) : 0f; //0~1
     //곡괭이 단계는 PlayerData.pickaxeLevel이 기준. 테스트 중 조정은 DebugMode에서 한다. (GameManager가 없으면 Lv1)
     public int ToolLevel => (GameManager.Instance != null) ? GameManager.Instance.Data.pickaxeLevel : 1;
+    //지금 도구가 마법봉(마지막 곡괭이 단계)인가. 마법봉은 채굴 애니메이션·파괴 이펙트가 따로 있다
+    public bool IsMagicWand => ToolLevel >= BlockCatalog.ToolLevelCount;
+    //지금 보내는 OnBlockBroken/OnBlockMined가 곡괭이(마법봉 포함)로 캔 블록인가. 다이너마이트 등 BreakBlock(cell)으로 부순 블록이면 false.
+    //이벤트를 받는 쪽에서 읽는다 (이벤트 밖에서는 항상 false)
+    public bool BreakingWithTool { get; private set; }
 
     public event Action<Vector3Int, float> OnMiningStarted; //(칸, 걸리는 시간) 애니메이션용
     public event Action OnMiningCancelled;
@@ -139,7 +144,7 @@ public class MiningController : MonoBehaviour
         if (time == 0f) //즉시 채굴
         {
             Debug.Log($"[채굴 즉시] {type} ({cell.x}, {cell.y}) Lv{ToolLevel}");
-            BreakBlock(cell, floorIndex);
+            BreakBlock(cell, floorIndex, true);
             return;
         }
 
@@ -156,7 +161,7 @@ public class MiningController : MonoBehaviour
         IsMining = false;
         int floorIndex = floor.GetFloorIndex(generator.TopCellY - LockedCell.y);
         Debug.Log($"[채굴 완료] ({LockedCell.x}, {LockedCell.y})");
-        BreakBlock(LockedCell, floorIndex);
+        BreakBlock(LockedCell, floorIndex, true);
     }
 
     void Cancel(string reason)
@@ -179,18 +184,27 @@ public class MiningController : MonoBehaviour
     public bool BreakBlock(Vector3Int cell)
     {
         if (frontTilemap.GetTile(cell) == null) return false;
-        BreakBlock(cell, floor.GetFloorIndex(generator.TopCellY - cell.y));
+        BreakBlock(cell, floor.GetFloorIndex(generator.TopCellY - cell.y), false);
         return true;
     }
 
     //실제 파괴 처리: 앞 타일을 지우고 그 층의 뒷배경 타일을 깐 뒤, 파괴/획득 이벤트를 보낸다.
-    void BreakBlock(Vector3Int cell, int floorIndex)
+    //byTool: 곡괭이(마법봉 포함)로 캔 블록이면 true. 이벤트를 보내는 동안 BreakingWithTool로 알려준다.
+    void BreakBlock(Vector3Int cell, int floorIndex, bool byTool)
     {
         bool known = catalog.TryGetBlockType(frontTilemap.GetTile(cell), out BlockType type); //타일을 지우기 전에 종류를 확인
         backTilemap.SetTile(cell, floor.floorData[floorIndex].backTile);
         frontTilemap.SetTile(cell, null);
-        OnBlockBroken?.Invoke(cell);
-        if (known) OnBlockMined?.Invoke(cell, type);
+        BreakingWithTool = byTool;
+        try
+        {
+            OnBlockBroken?.Invoke(cell);
+            if (known) OnBlockMined?.Invoke(cell, type);
+        }
+        finally
+        {
+            BreakingWithTool = false;
+        }
     }
 
     //지금 조준 중인 칸(TileBreaker.TargetCell)을 캘 수 있는가. 포인터 색 표시용 (로그 없음)

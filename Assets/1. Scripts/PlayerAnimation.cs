@@ -40,11 +40,11 @@ public class PlayerAnimation : MonoBehaviour
     //벽타기 시작 점프 상태·클립 이름 (뒷모습 컨트롤러). 클립은 제자리에서 재생하고, 실제 위로 올라가는 이동은 PlayerManager가 한다.
     //던지기처럼 Animator에 전환이 없어 코드가 직접 재생하고, 끝나면 Back_Idle로 되돌린다.
     const string BackClimbJumpName = "Back_Jump";
-    //마법봉(Lv6) 채굴 상태·클립 이름. 곡괭이 채굴 단계 대신 이것을 채굴 시간에 맞춰 한 번 재생한다.
-    //전환이 없어 코드가 직접 재생하고, 채굴이 끝나면 대기 상태로 되돌린다. 앞모습은 바라보는 방향(왼쪽 L / 오른쪽 R)에 따라 고른다.
-    const int MagicWandLevel = BlockCatalog.ToolLevelCount; //마법봉 = 마지막 곡괭이 단계
-    const string FrontMagicLeftName = "L_Front_Magic";
-    const string FrontMagicRightName = "R_Front_Magic";
+    //마법봉(Lv6) 채굴 상태·클립 이름. 곡괭이 채굴 단계 대신 이것을 재생한다.
+    //채굴 시간과 상관없이 클립 원래 속도로 재생하며, 한 번 재생되는 동안 블록이 여러 개 부서져도 처음부터 다시 틀지 않는다.
+    //한 바퀴가 끝났을 때 계속 캐는 중이면 다시 재생하고, 채굴 버튼을 떼면 바로 대기 상태로 되돌린다.
+    //전환이 없어 코드가 직접 재생한다. 앞모습은 클립 하나를 좌우 공용으로 쓴다 (좌우는 다른 애니메이션처럼 모델 반전으로 처리)
+    const string FrontMagicName = "R_Front_Magic";
     const string BackMagicName = "Back_Magic";
 
     //채굴 애니메이션 한 단계. 채굴 시간이 maxTime(초) 이하이면 이 상태를 쓴다. 마지막 단계는 maxTime과 상관없이 그보다 느린 블록 전부.
@@ -73,10 +73,16 @@ public class PlayerAnimation : MonoBehaviour
         new MineAnimTier("Back_Mine_B", 0f),    //두 번 치기 (그보다 느린 블록 전부, 여러 번 반복)
     };
 
+    //채굴 시간에 맞추려면 클립을 이 배율보다 빠르게 틀어야 하는 블록은 채굴 애니메이션을 재생하지 않는다 (파괴 이펙트만 나옴).
+    //너무 빠르게 틀면 프레임이 건너뛰어져 동작이 제대로 보이지 않기 때문. 1 = 클립 원래 속도까지만 허용. 마법봉에는 적용하지 않는다.
+    [Tooltip("채굴 애니메이션을 이 배율보다 빠르게 재생해야 하는 블록은 애니메이션 없이 이펙트만 나온다 (1 = 원래 속도). 0 이하면 제한 없음")]
+    [SerializeField] float maxMineAnimSpeed = 2f;
+
     Animator frontAnimator;
     Animator backAnimator;
     MiningController mining;
     Tilemap frontTilemap; //채굴 칸 방향 계산용 (TileBreaker에서 가져옴)
+    TileBreaker breaker;  //채굴 버튼을 누르고 있는지 확인용 (마법봉 애니메이션 종료)
 
     bool isClimb = false;  //지금 뒷모습(벽타기) 모델이 켜져 있는지
     bool isFliped = false; //true면 오른쪽을 보는 중
@@ -85,10 +91,13 @@ public class PlayerAnimation : MonoBehaviour
     Animator mineAnimator;
     int mineStateHash;
     int mineHitsLeft; //남은 반복 횟수
+    bool mineAnimSkipped; //지금 채굴은 너무 빨라 채굴 애니메이션을 생략했다 (Animator에 IsMining을 보내지 않음)
 
-    //지금 재생 중인 마법봉 채굴 애니메이션 (채굴이 끝나면 대기 상태로 되돌린다). 없으면 null
+    //지금 재생 중인 마법봉 채굴 애니메이션. 없으면 null
     Animator magicAnimator;
     int magicStateHash;
+    int magicPlayedFrame = -1; //마법봉 상태를 Play한 프레임 (그 프레임에는 Animator 상태 정보가 아직 바뀌지 않았으므로 검사하지 않는다)
+    bool magicActivity;        //지금 바퀴가 재생되는 동안 채굴(시작·파괴)이 있었는가. 있었으면 바퀴가 끝날 때 다시 재생한다
 
     int appliedWeaponLevel = -1; //Weapon 스프라이트를 마지막으로 맞춘 곡괭이 단계 (-1 = 아직 안 맞춤)
 
@@ -121,22 +130,30 @@ public class PlayerAnimation : MonoBehaviour
 
     void Start()
     {
-        TileBreaker breaker = FindAnyObjectByType<TileBreaker>();
+        breaker = FindAnyObjectByType<TileBreaker>();
         if (breaker != null) frontTilemap = breaker.FrontTilemap;
         mining = FindAnyObjectByType<MiningController>();
-        if (mining != null) mining.OnMiningStarted += OnMiningStarted;
+        if (mining != null)
+        {
+            mining.OnMiningStarted += OnMiningStarted;
+            mining.OnBlockBroken += OnBlockBroken;
+        }
     }
 
     void OnDestroy()
     {
-        if (mining != null) mining.OnMiningStarted -= OnMiningStarted;
+        if (mining != null)
+        {
+            mining.OnMiningStarted -= OnMiningStarted;
+            mining.OnBlockBroken -= OnBlockBroken;
+        }
     }
 
     void Update()
     {
         UpdateWeaponSprite();
         UpdateMineRepeat();
-        UpdateMagicEnd();
+        UpdateMagic();
     }
 
     // ───────── 손에 든 도구 (Weapon) ─────────
@@ -211,10 +228,11 @@ public class PlayerAnimation : MonoBehaviour
 
     //활성화된 모델의 애니메이터에만 이동·채굴 파라미터를 보낸다.
     //채굴 중이면 걷기/벽타기 이동보다 채굴 애니메이션이 우선이다 (트랜지션에서 처리).
+    //단, 너무 빨라 채굴 애니메이션을 생략한 채굴과 마법봉 채굴(전용 애니메이션을 코드가 직접 재생)은 IsMining을 보내지 않는다.
     //walking: 지상에서 걷는 중, climbMove: 벽타기 중 실제로 움직이는 축 (절댓값)
     public void SetMoveParams(bool walking, Vector2 climbMove)
     {
-        bool isMining = mining != null && mining.IsMining;
+        bool isMining = mining != null && mining.IsMining && !mineAnimSkipped && !mining.IsMagicWand;
         if (isClimb)
         {
             if (backAnimator == null) return;
@@ -285,16 +303,26 @@ public class PlayerAnimation : MonoBehaviour
     //현재 켜진 모델(지상=앞모습, 벽타기=뒷모습)에서 채굴 시간에 맞는 채굴 애니메이션을 골라 처음부터 재생한다.
     void OnMiningStarted(Vector3Int cell, float time)
     {
+        mineAnimSkipped = false;
         if (time <= 0f) return;
         FaceCell(cell); //애니메이션을 재생하기 전에 채굴 방향으로 먼저 돌린다 (첫 프레임부터 올바른 방향으로)
-        if (PickaxeLevel >= MagicWandLevel) //마법봉: 전용 애니메이션 (앞모습은 바라보는 방향으로 L/R)
+        if (mining.IsMagicWand) //마법봉: 채굴 시간과 상관없이 전용 애니메이션 (이미 재생 중이면 이어서)
         {
-            if (isClimb) PlayMagic(backAnimator, backModel, BackMagicName, time);
-            else PlayMagic(frontAnimator, frontModel, isFliped ? FrontMagicRightName : FrontMagicLeftName, time);
+            magicActivity = true;
+            StartMagic();
             return;
         }
         if (isClimb) PlayMine(backAnimator, backModel, backMineTiers, BackMineName, time);
         else PlayMine(frontAnimator, frontModel, frontMineTiers, FrontMineName, time);
+    }
+
+    //곡괭이로 블록이 부서질 때. 마법봉은 즉시 캐지는 블록(채굴 시간 0)도 있으므로 여기서도 마법봉 애니메이션을 시작·연장한다.
+    void OnBlockBroken(Vector3Int cell)
+    {
+        if (!mining.BreakingWithTool || !mining.IsMagicWand) return; //다이너마이트 등은 무시
+        FaceCell(cell);
+        magicActivity = true;
+        StartMagic();
     }
 
     void PlayMine(Animator animator, GameObject model, MineAnimTier[] tiers, string fallbackState, float time)
@@ -317,8 +345,21 @@ public class PlayerAnimation : MonoBehaviour
         int hits = 1;
         if (clipLength > 0f)
         {
+            bool capped = maxMineAnimSpeed > 0f;
             hits = Mathf.Max(1, Mathf.RoundToInt(time / clipLength));
-            animator.SetFloat(MineSpeedHash, clipLength * hits / time);
+            //반복 횟수 때문에 속도 상한을 넘으면 횟수를 줄인다
+            while (capped && hits > 1 && clipLength * hits / time > maxMineAnimSpeed) hits--;
+            float speed = clipLength * hits / time;
+
+            //한 번만 쳐도 상한보다 빨라야 하면 애니메이션을 생략한다 (블록 파괴·이펙트는 MiningController/BlockBreakEffect가 그대로 처리)
+            if (capped && speed > maxMineAnimSpeed)
+            {
+                mineAnimSkipped = true;
+                animator.SetBool(IsMiningHash, false);
+                Debug.Log($"[플레이어] 채굴 시간 {time:F2}초가 짧아 채굴 애니메이션 생략 ({state} ×{speed:0.#} > ×{maxMineAnimSpeed:0.#})");
+                return;
+            }
+            animator.SetFloat(MineSpeedHash, speed);
         }
 
         animator.SetBool(IsMiningHash, true); //Play 직후 Mine→Idle 전환이 한 프레임 끼어드는 것을 방지
@@ -366,14 +407,23 @@ public class PlayerAnimation : MonoBehaviour
         mineAnimator.Play(mineStateHash, 0, Mathf.Min(info.normalizedTime - 1f, 0.99f));
     }
 
-    //마법봉 채굴 애니메이션을 처음부터 한 번 재생한다. 클립 전체가 채굴 시간과 같도록 속도를 맞춘다.
-    //(속도는 MineSpeed 파라미터로 바꾸므로, Animator에서 이 상태의 Speed Multiplier에 MineSpeed가 연결돼 있어야 한다)
-    void PlayMagic(Animator animator, GameObject model, string state, float time)
+    //지금 켜진 모델의 마법봉 상태 이름 (앞모습은 좌우 공용 클립 하나)
+    string MagicStateName => isClimb ? BackMagicName : FrontMagicName;
+
+    //마법봉 채굴 애니메이션을 시작한다. 이미 지금 모델에서 재생 중이면 처음부터 다시 틀지 않고 이어간다
+    //(애니메이션 한 번 동안 블록이 여러 개 부서져도 됨). 채굴 시간과 상관없이 클립 원래 속도(MineSpeed = 1)로 재생한다.
+    //(Animator에서 마법봉 상태의 Speed Multiplier에 MineSpeed가 연결돼 있어도 1배속이 되도록 값을 맞춘다)
+    void StartMagic()
     {
+        Animator animator = ActiveAnimator;
+        if (magicAnimator != null && magicAnimator == animator) return; //재생 중: 이어서
+
         mineHitsLeft = 0;
         magicAnimator = null;
+        GameObject model = isClimb ? backModel : frontModel;
         if (animator == null || model == null || !model.activeInHierarchy) return;
 
+        string state = MagicStateName;
         int stateHash = Animator.StringToHash(state);
         if (!animator.HasState(0, stateHash))
         {
@@ -381,26 +431,54 @@ public class PlayerAnimation : MonoBehaviour
             return;
         }
 
-        float clipLength = FindClipLength(animator, state);
-        if (clipLength > 0f) animator.SetFloat(MineSpeedHash, clipLength / time);
-
-        animator.SetBool(IsMiningHash, true);
+        animator.SetFloat(MineSpeedHash, 1f);
+        animator.SetBool(IsMiningHash, false); //곡괭이 채굴 상태로 넘어가지 않도록
         animator.Play(stateHash, 0, 0f);
         magicAnimator = animator;
         magicStateHash = stateHash;
+        magicPlayedFrame = Time.frameCount;
+        magicActivity = false; //이 바퀴를 시작하게 한 채굴은 이 바퀴가 보여준다
     }
 
-    //마법봉 상태는 전환이 없으므로, 채굴이 끝나면(블록 파괴·버튼 뗌·취소) 대기 상태로 직접 되돌린다.
-    //그 사이 다른 상태(던지기 등)로 바뀌었으면 건드리지 않는다.
-    void UpdateMagicEnd()
+    //마법봉 애니메이션 관리 (전환이 없는 상태라 코드가 직접 처리한다)
+    // - 다른 상태(던지기·점프 등)로 바뀌었으면 손을 뗀다
+    // - 채굴 버튼을 떼면 재생 도중이라도 바로 대기 상태로 되돌린다
+    // - 한 바퀴가 끝났을 때 그동안 채굴이 있었거나 아직 캐는 중이면 다시 재생, 아니면 대기 상태로 되돌린다
+    void UpdateMagic()
     {
         if (magicAnimator == null) return;
-        if (mining != null && mining.IsMining) return;
+        if (!magicAnimator.isActiveAndEnabled) { magicAnimator = null; return; }
 
+        //버튼을 뗐으면 바로 종료 (TileBreaker가 없으면 채굴 중인지로 판단)
+        bool pressed = breaker != null ? breaker.IsMinePressed : (mining != null && mining.IsMining);
+        if (!pressed) { StopMagic(); return; }
+
+        if (Time.frameCount == magicPlayedFrame) return; //Play한 프레임에는 상태 정보가 아직 이전 상태
+        AnimatorStateInfo info = magicAnimator.GetCurrentAnimatorStateInfo(0);
+        if (info.shortNameHash != magicStateHash) { magicAnimator = null; return; }
+
+        if (info.normalizedTime < 1f) return;
+
+        bool keepGoing = magicActivity || (mining != null && mining.IsMining && mining.IsMagicWand);
+        if (keepGoing)
+        {
+            magicActivity = false;
+            magicAnimator.Play(magicStateHash, 0, Mathf.Min(info.normalizedTime - 1f, 0.99f)); //넘친 시간은 다음 바퀴로 이어서
+            magicPlayedFrame = Time.frameCount;
+            return;
+        }
+
+        StopMagic();
+    }
+
+    //마법봉 애니메이션을 끝내고 대기 상태로 되돌린다.
+    //이미 다른 상태(던지기·점프 등)로 바뀌었으면 건드리지 않는다 (Play한 프레임은 상태 정보가 아직 이전 상태라 그대로 되돌린다)
+    void StopMagic()
+    {
         Animator animator = magicAnimator;
         magicAnimator = null;
-        if (!animator.isActiveAndEnabled) return;
-        if (animator.GetCurrentAnimatorStateInfo(0).shortNameHash != magicStateHash) return;
+        if (animator == null || !animator.isActiveAndEnabled) return;
+        if (Time.frameCount != magicPlayedFrame && animator.GetCurrentAnimatorStateInfo(0).shortNameHash != magicStateHash) return;
 
         int idleHash = Animator.StringToHash(animator == backAnimator ? BackIdleName : FrontIdleName);
         if (animator.HasState(0, idleHash)) animator.Play(idleHash, 0, 0f);
