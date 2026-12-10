@@ -56,6 +56,10 @@ public class ItemCatalog : ScriptableObject
         7, 6, 5, 4, 3, //Lv3
     };
 
+    [Header("다이너마이트: 던질 때 손에 든 스프라이트 [단계]")]
+    [Tooltip("순서: Lv1 ~ Lv3. 던지기 애니메이션의 다이너마이트 오브젝트 스프라이트가 사용한 단계의 것으로 바뀐다")]
+    public Sprite[] dynamiteSprites = new Sprite[DynamiteLevelCount];
+
     [Header("상점 품목 (05_Economy.md). 목록 순서 = 상점 화면 순서")]
     [Tooltip("곡괭이·클로는 다음 단계 한 줄만 화면에 나온다. 아이콘·설명은 인스펙터에서 넣는다")]
     public List<ShopEntry> shopItems = new List<ShopEntry>
@@ -89,6 +93,14 @@ public class ItemCatalog : ScriptableObject
         int i = level - 1;
         if (pickaxeSprites == null || i < 0 || i >= pickaxeSprites.Length) return null;
         return pickaxeSprites[i];
+    }
+
+    //다이너마이트 단계(1~3)의 던질 때 스프라이트. 표 밖이거나 비어 있으면 null
+    public Sprite GetDynamiteSprite(int level)
+    {
+        int i = level - 1;
+        if (dynamiteSprites == null || i < 0 || i >= dynamiteSprites.Length) return null;
+        return dynamiteSprites[i];
     }
 
     //상점 칸에 보일 아이콘. 품목 아이콘이 비어 있는 곡괭이는 손에 든 스프라이트를 쓴다
@@ -129,6 +141,9 @@ public class ItemCatalog : ScriptableObject
         int radiusCells = DynamiteLevelCount * BlockCatalog.FloorCount;
         if (dynamiteRadius == null || dynamiteRadius.Length != radiusCells)
             Debug.LogWarning($"[아이템] {name}: dynamiteRadius는 {radiusCells}칸(Lv1~3 × 1층~5층)이어야 합니다.");
+
+        if (dynamiteSprites == null || dynamiteSprites.Length != DynamiteLevelCount)
+            Debug.LogWarning($"[아이템] {name}: dynamiteSprites는 {DynamiteLevelCount}칸(다이너마이트 Lv1~Lv3)이어야 합니다.");
 
         if (shopItems != null)
         {

@@ -73,11 +73,12 @@ public class PlayerManager : MonoBehaviour
     public bool IsClimbMoving { get; private set; }
 
     //다이너마이트 던지기 애니메이션을 처음부터 재생하고, 끝날 때까지 이동을 멈춘다 (지상 = 앞모습, 벽타기 = 뒷모습).
+    //level: 던지는 다이너마이트 단계(1~3, 손에 든 스프라이트용).
     //재생 시간(초)을 반환한다. 상태나 클립을 찾지 못하면 0 (바로 폭발). 끝나면 반드시 EndThrow를 부를 것.
-    public float BeginThrow()
+    public float BeginThrow(int level)
     {
         IsThrowing = true;
-        return anim != null ? anim.PlayThrow() : 0f;
+        return anim != null ? anim.PlayThrow(level) : 0f;
     }
 
     //던지기가 끝났을 때(폭발 후) 호출한다. 이동 입력을 다시 받고, 애니메이션을 대기 상태로 되돌린다.

@@ -73,7 +73,7 @@ public class DynamiteThrower : MonoBehaviour
     {
         IsBusy = true;
         mining.Locked = true;               //진행 중인 채굴 취소 + 폭발까지 채굴 불가
-        float throwTime = player.BeginThrow(); //던지기 애니메이션 + 이동 정지
+        float throwTime = player.BeginThrow(level); //던지기 애니메이션 + 이동 정지
         Debug.Log($"[다이너마이트] Lv{level} 사용: 중심 ({center.x}, {center.y}) {floorIndex + 1}층, 반경 {radius}칸, 폭발까지 {throwTime:F2}초");
 
         //던지기 애니메이션이 끝나면 폭발 (클립을 못 찾았으면 다음 프레임에 바로)

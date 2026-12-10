@@ -17,6 +17,13 @@ public class PlayerAnimation : MonoBehaviour
     [SerializeField] SpriteRenderer backWeapon;
     const string WeaponObjectName = "Weapon";
 
+    //던지기 애니메이션에서 손에 든 다이너마이트. 던질 때 ItemCatalog.dynamiteSprites의 그 단계 스프라이트로 바뀐다.
+    //비워 두면 각 모델 아래에서 이름이 dynamiteObjectName인 오브젝트를 찾는다 (던지기 클립이 이 이름으로 움직이므로 이름을 바꾸면 클립도 같이 맞춰야 한다)
+    [Header("던질 때 손에 든 다이너마이트 (비우면 모델 아래에서 이름으로 자동 검색)")]
+    [SerializeField] SpriteRenderer frontDynamite;
+    [SerializeField] SpriteRenderer backDynamite;
+    [SerializeField] string dynamiteObjectName = "Lv.1_Dynamite_0";
+
     //애니메이터 파라미터 (Mole_Front: IsMoving/IsMining/MineSpeed, Mole_Back: MoveX/MoveY/IsMining/MineSpeed)
     static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
     static readonly int IsMiningHash = Animator.StringToHash("IsMining");
@@ -106,6 +113,8 @@ public class PlayerAnimation : MonoBehaviour
         if (backAnimator != null) backAnimator.writeDefaultValuesOnDisable = true;
         if (frontWeapon == null) frontWeapon = FindWeapon(frontModel);
         if (backWeapon == null) backWeapon = FindWeapon(backModel);
+        if (frontDynamite == null) frontDynamite = FindSpriteRenderer(frontModel, dynamiteObjectName);
+        if (backDynamite == null) backDynamite = FindSpriteRenderer(backModel, dynamiteObjectName);
         SetClimbModel(false);
         ApplyFlip(); //시작 방향도 같은 규칙으로 맞춘다 (뒷모습 모델의 반대 반전 포함)
     }
@@ -133,14 +142,32 @@ public class PlayerAnimation : MonoBehaviour
     // ───────── 손에 든 도구 (Weapon) ─────────
 
     //모델 아래(자식의 자식 포함)에서 이름이 Weapon인 오브젝트의 SpriteRenderer를 찾는다. 없으면 경고 후 null
-    static SpriteRenderer FindWeapon(GameObject model)
+    static SpriteRenderer FindWeapon(GameObject model) => FindSpriteRenderer(model, WeaponObjectName);
+
+    //모델 아래(자식의 자식 포함)에서 이름이 objectName인 오브젝트의 SpriteRenderer를 찾는다. 없으면 경고 후 null
+    static SpriteRenderer FindSpriteRenderer(GameObject model, string objectName)
     {
         foreach (Transform t in model.GetComponentsInChildren<Transform>(true))
         {
-            if (t.name == WeaponObjectName && t.TryGetComponent(out SpriteRenderer renderer)) return renderer;
+            if (t.name == objectName && t.TryGetComponent(out SpriteRenderer renderer)) return renderer;
         }
-        Debug.LogWarning($"[플레이어] {model.name} 아래에 SpriteRenderer가 있는 '{WeaponObjectName}' 오브젝트가 없습니다. PlayerAnimation 인스펙터에 직접 연결하세요.");
+        Debug.LogWarning($"[플레이어] {model.name} 아래에 SpriteRenderer가 있는 '{objectName}' 오브젝트가 없습니다. PlayerAnimation 인스펙터에 직접 연결하세요.");
         return null;
+    }
+
+    //던질 다이너마이트 단계(1~3)에 맞게 앞·뒷모습의 손에 든 다이너마이트 스프라이트를 바꾼다.
+    void ApplyDynamiteSprite(int level)
+    {
+        ItemCatalog catalog = GameManager.Instance != null ? GameManager.Instance.ItemCatalog : null;
+        if (catalog == null) return; //GameManager 없이 테스트 중: 프리팹에 넣어 둔 스프라이트 그대로
+        Sprite sprite = catalog.GetDynamiteSprite(level);
+        if (sprite == null)
+        {
+            Debug.LogWarning($"[플레이어] ItemCatalog의 다이너마이트 Lv{level} 스프라이트가 비어 있어 던지기 스프라이트를 바꾸지 않았습니다.");
+            return;
+        }
+        if (frontDynamite != null) frontDynamite.sprite = sprite;
+        if (backDynamite != null) backDynamite.sprite = sprite;
     }
 
     //곡괭이 단계가 바뀌면 (다음 날 배송, DebugMode 조정 포함) 앞·뒷모습 Weapon 스프라이트를 그 단계의 것으로 바꾼다.
@@ -382,9 +409,11 @@ public class PlayerAnimation : MonoBehaviour
     // ───────── 직접 재생하는 클립 (던지기 · 대기 · 벽타기 점프) ─────────
 
     //다이너마이트 던지기 애니메이션을 처음부터 재생한다 (지상 = 앞모습, 벽타기 = 뒷모습).
+    //level: 던지는 다이너마이트 단계(1~3). 손에 든 다이너마이트 스프라이트를 그 단계의 것으로 바꾼다.
     //재생 시간(초)을 반환한다. 상태나 클립을 찾지 못하면 0.
-    public float PlayThrow()
+    public float PlayThrow(int level)
     {
+        ApplyDynamiteSprite(level);
         mineHitsLeft = 0; //채굴 애니메이션 반복 중지
         magicAnimator = null;
         Animator animator = ActiveAnimator;
