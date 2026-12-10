@@ -32,8 +32,10 @@ public class FloorData
     public int floorWidth;
     [Tooltip("해당 층의 세로 칸 수")]
     public int floorLength;
-    [Tooltip("해당 층의 흙 타일")]
+    [Tooltip("해당 층의 흙 타일 (아래 흙 바리에이션이 비어 있을 때만 사용)")]
     public TileBase soilTile;
+    [Tooltip("해당 층의 흙 바리에이션. 광물을 깔고 남은 칸을 이 타일들로 같은 비율로 나눠 섞어 깐다")]
+    public TileBase[] soilTiles;
     [Tooltip("해당 층의 뒷배경 타일")]
     public TileBase backTile;
     [Tooltip("해당 층의 등장 광물")]

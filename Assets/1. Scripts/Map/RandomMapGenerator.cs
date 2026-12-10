@@ -95,11 +95,28 @@ public class RandomMapGenerator : MonoBehaviour
             }
         }
 
-        //남은 칸은 전부 기본 타일(흙)
-        for (; n >= 0; n--)
+        //남은 칸은 흙. 바리에이션이 있으면 종류별로 같은 개수씩 나눠 깐다.
+        //칸이 이미 섞여 있으므로 차례대로 돌아가며 배정해도 위치는 무작위로 섞인다.
+        TileBase[] soils = GetSoilTiles(floor);
+        for (int k = 0; n >= 0; n--, k++)
         {
-            tilemap.SetTile(floorCells[n], floor.soilTile);
+            tilemap.SetTile(floorCells[n], soils[k % soils.Length]);
         }
+    }
+
+    //흙 바리에이션 목록 (빈 칸은 제외). 하나도 없으면 기본 흙 타일 하나만 쓴다.
+    static TileBase[] GetSoilTiles(FloorData floor)
+    {
+        List<TileBase> list = new List<TileBase>();
+        if (floor.soilTiles != null)
+        {
+            foreach (TileBase tile in floor.soilTiles)
+            {
+                if (tile != null) list.Add(tile);
+            }
+        }
+        if (list.Count == 0) list.Add(floor.soilTile);
+        return list.ToArray();
     }
 }
 
@@ -108,7 +125,7 @@ public class RandomMapGenerator : MonoBehaviour
  *   0. 해당 층의 범위 내의 모든 칸 좌표(x, y)를 층별 리스트에 넣고 섞는다.
  *   1. 광물의 최소/최대치 사이에서 랜덤값 뽑기 (이번 일차에 나올 해당 광물의 수)
  *   2. 뽑은 랜덤값만큼 광물 배치. (리스트 뒤에서부터 꺼내는 스택 방식)
- *   3. 해당 층의 광물 배치가 끝났다면, 남은 좌표는 전부 기본타일(흙)으로 배치.
+ *   3. 해당 층의 광물 배치가 끝났다면, 남은 좌표는 흙으로 배치. (흙 바리에이션이 있으면 종류별로 같은 개수씩 돌아가며 배정)
  *   4. 이를 모든 층이 배치될 때 까지 반복.
  *
  *  [참고사항]

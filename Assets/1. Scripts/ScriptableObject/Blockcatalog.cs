@@ -14,19 +14,24 @@ public enum BlockType
 [CreateAssetMenu(fileName = "BlockCatalog", menuName = "MyGame/Block Catalog")]
 public class BlockCatalog : ScriptableObject
 {
-    [Serializable]
-    public class TileEntry
-    {
-        public TileBase tile;
-        public BlockType type;
-    }
-
     public const int ToolLevelCount = 6; //곡괭이 1~6Lv
     public const int FloorCount = 5;
     const int MineralCount = 10;         //돌 ~ 다이아몬드
 
-    [Header("타일 → 블록 종류")]
-    public TileEntry[] tiles;
+    //타일 → 블록 종류. 종류별 칸에 그 종류의 타일(층별 타일, 바리에이션 등)을 모두 넣는다.
+    [Header("타일 → 블록 종류 (종류별로 해당 타일을 모두 넣을 것)")]
+    [Tooltip("모든 층의 흙 타일과 흙 바리에이션")]
+    public TileBase[] soilTiles;
+    public TileBase[] stoneTiles;
+    public TileBase[] copperTiles;
+    public TileBase[] leadTiles;
+    public TileBase[] ironTiles;
+    public TileBase[] goldTiles;
+    public TileBase[] obsidianTiles;
+    public TileBase[] sapphireTiles;
+    public TileBase[] emeraldTiles;
+    public TileBase[] rubyTiles;
+    public TileBase[] diamondTiles;
 
     [Header("광물 채굴시간(초) [도구Lv × 광물]  -1 = 채굴불가, 0 = 즉시")]
     [Tooltip("열 순서: 돌, 구리, 납, 철, 금, 흑요석, 사파이어, 에메랄드, 루비, 다이아몬드 / 행: 1Lv~6Lv")]
@@ -53,15 +58,39 @@ public class BlockCatalog : ScriptableObject
         type = BlockType.Soil;
         if (tile == null) return false;
 
-        if (lookup == null)
-        {
-            lookup = new Dictionary<TileBase, BlockType>();
-            foreach (TileEntry entry in tiles)
-            {
-                if (entry.tile != null) lookup[entry.tile] = entry.type;
-            }
-        }
+        if (lookup == null) BuildLookup();
         return lookup.TryGetValue(tile, out type);
+    }
+
+    //종류별 타일 칸을 하나의 표로 합친다.
+    void BuildLookup()
+    {
+        lookup = new Dictionary<TileBase, BlockType>();
+        AddTiles(soilTiles, BlockType.Soil);
+        AddTiles(stoneTiles, BlockType.Stone);
+        AddTiles(copperTiles, BlockType.Copper);
+        AddTiles(leadTiles, BlockType.Lead);
+        AddTiles(ironTiles, BlockType.Iron);
+        AddTiles(goldTiles, BlockType.Gold);
+        AddTiles(obsidianTiles, BlockType.Obsidian);
+        AddTiles(sapphireTiles, BlockType.Sapphire);
+        AddTiles(emeraldTiles, BlockType.Emerald);
+        AddTiles(rubyTiles, BlockType.Ruby);
+        AddTiles(diamondTiles, BlockType.Diamond);
+    }
+
+    void AddTiles(TileBase[] tiles, BlockType type)
+    {
+        if (tiles == null) return;
+        foreach (TileBase tile in tiles)
+        {
+            if (tile == null) continue;
+            if (lookup.TryGetValue(tile, out BlockType existing) && existing != type)
+            {
+                Debug.LogWarning($"[블록표] 타일 {tile.name}이(가) {existing}와 {type}에 모두 들어 있습니다. {type}로 처리합니다.");
+            }
+            lookup[tile] = type;
+        }
     }
 
     //채굴시간(초)을 반환. -1이면 채굴 불가, 0이면 즉시 채굴.
