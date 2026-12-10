@@ -38,7 +38,7 @@ public class BlockCatalog : ScriptableObject
     public float[] mineralTimes = new float[ToolLevelCount * MineralCount];
 
     [Header("흙 채굴시간(초) [도구Lv × 층]  -1 = 채굴불가, 0 = 즉시")]
-    [Tooltip("열 순서: 1층~5층 / 행: 1Lv~6Lv")]
+    [Tooltip("열 순서: 1층~5층 / 행: 1Lv~6Lv. 채굴 시간은 1층 열 값을 모든 층에 적용한다. 2~5층 칸은 -1(채굴불가)인지만 본다 = 층 제한 (-1이 아니면 숫자는 무시)")]
     public float[] soilTimes = new float[ToolLevelCount * FloorCount];
 
     [Header("광물 기본 가격(G) [광물]  흙은 판매가 없다(0G)")]
@@ -94,29 +94,29 @@ public class BlockCatalog : ScriptableObject
     }
 
     //채굴시간(초)을 반환. -1이면 채굴 불가, 0이면 즉시 채굴.
-    //toolLevel은 1~6, floorIndex는 0~4 (흙 블록에만 사용됨. 광물 시간은 층과 무관)
+    //toolLevel은 1~6, floorIndex는 0~4.
+    //층 제한: 흙 표에서 그 층 칸이 -1이면 그 도구로는 그 층의 흙·광물을 모두 캘 수 없다.
+    //시간: 캘 수 있는 층이라면 흙은 층과 무관하게 1층 열 값, 광물은 광물 표 값.
     public float GetMiningTime(int toolLevel, BlockType type, int floorIndex)
     {
         int t = toolLevel - 1;
         if (t < 0 || t >= ToolLevelCount) return -1f;
+        if (floorIndex < 0 || floorIndex >= FloorCount) return -1f;
+
+        //그 층의 흙을 캘 수 없는 도구라면, 그 층의 광물도 캘 수 없다.
+        if (ReadTable(soilTimes, t * FloorCount + floorIndex) < 0f) return -1f;
 
         if (type == BlockType.Soil)
         {
-            if (floorIndex < 0 || floorIndex >= FloorCount) return -1f;
-            return ReadTable(soilTimes, t * FloorCount + floorIndex);
+            return ReadTable(soilTimes, t * FloorCount + SoilBaseFloor);
         }
 
         int m = (int)type - 1; //Stone = 0
-
-        //그 층의 흙을 캘 수 없는 도구라면, 그 층의 광물도 캘 수 없다.
-        if (floorIndex >= 0 && floorIndex < FloorCount
-            && ReadTable(soilTimes, t * FloorCount + floorIndex) < 0f)
-        {
-            return -1f;
-        }
-
         return ReadTable(mineralTimes, t * MineralCount + m);
     }
+
+    //흙 채굴시간 기준 층 (0 = 1층). 모든 층의 흙이 이 열의 값을 쓴다.
+    const int SoilBaseFloor = 0;
 
     //광물 기본 가격(G)을 반환. 흙이나 표에 없는 값은 0.
     //뉴스 시세 변동(로드맵 6번)이 생기면 그날의 배율은 호출하는 쪽(정산)에서 곱한다.
