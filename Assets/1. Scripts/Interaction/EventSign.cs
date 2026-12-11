@@ -12,6 +12,9 @@ public class EventSign : Interactable
         if (eventUI == null) Debug.LogWarning("[상호작용] MarketEventUI가 씬에 없어 시세 이벤트 창을 띄울 수 없습니다.");
     }
 
+    //이벤트가 없는 날은 E키 안내도 띄우지 않는다
+    public override bool CanInteract => GameManager.Instance != null && GameManager.Instance.TodayMarketEvent != null;
+
     public override void Interact(PlayerManager player)
     {
         if (eventUI == null || GameManager.Instance == null) return;

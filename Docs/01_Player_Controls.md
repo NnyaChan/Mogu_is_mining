@@ -14,7 +14,7 @@
 | 스페이스바 | 벽타기 모드 진입 (점프 후 벽타기) | ✅ `PlayerManager.ClimbCheck` |
 | 마우스 위치 (`Player/Aim`) | 곡괭이 방향(조준) | ✅ `TileBreaker.Aim` |
 | 마우스 좌클릭 누르고 있기 (`Player/Mine`) | 채굴 | ✅ `TileBreaker.Mine` → `MiningController` |
-| E | 주변 오브젝트와 상호작용 (동굴 이동, 침대 취침) | ✅ `PlayerInteractor` |
+| E | 주변 오브젝트와 상호작용 (동굴 이동, 침대 취침, 시세 표지판). 범위 안이면 대상 위에 E키 안내 표시 | ✅ `PlayerInteractor` |
 | 인벤토리 아이템 클릭 | 아이템 사용 | ❌ 미구현 |
 
 ## 곡괭이 조준
