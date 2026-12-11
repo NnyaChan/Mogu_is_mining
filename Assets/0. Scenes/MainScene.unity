@@ -23294,6 +23294,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2913925879257738721, guid: 9eb303a722fa93f44b7dc0d3a7ff119b, type: 3}
+      propertyPath: crowClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 46ef48e608d2f4244b5d7cab7f351012, type: 3}
     - target: {fileID: 5909867415786731278, guid: 9eb303a722fa93f44b7dc0d3a7ff119b, type: 3}
       propertyPath: m_Name
       value: AudioManager

@@ -44,20 +44,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c14796f04f1007345b8f7526f1503368, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
-  bgm: {fileID: 0}
+  bgm: {fileID: 8300000, guid: a255f8a3c2942234494c86b51260b545, type: 3}
   bgmVolume: 0.5
-  walkClip: {fileID: 0}
+  walkClip: {fileID: 8300000, guid: 79f7f61e718439048861230094f18dfc, type: 3}
   walkVolume: 0.6
-  climbClip: {fileID: 0}
+  climbClip: {fileID: 8300000, guid: c36b8984d195d1e42b5a8861cf8dd8d0, type: 3}
   climbVolume: 0.6
-  blockBreakClip: {fileID: 0}
-  blockBreakVolume: 0.8
-  explosionClip: {fileID: 0}
+  blockBreakClip: {fileID: 8300000, guid: 6f3932cf0a469684bb29289a28ba5d03, type: 3}
+  blockBreakVolume: 0.5
+  explosionClip: {fileID: 8300000, guid: 8c015f4d6e017c340b427f1473ae29c0, type: 3}
   explosionVolumes:
   - 0.5
   - 0.75
   - 1
-  buttonClickClip: {fileID: 0}
+  buttonClickClip: {fileID: 8300000, guid: 09d3c027dc3b02545a0f7702b0c6fb67, type: 3}
   buttonClickVolume: 0.8
-  crowClip: {fileID: 0}
+  crowClip: {fileID: 8300000, guid: 46ef48e608d2f4244b5d7cab7f351012, type: 3}
   crowVolume: 0.8
