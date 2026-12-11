@@ -86,7 +86,7 @@ public class ShopUI : MonoBehaviour, ISavingIndicator
         if (savingText != null) savingText.SetActive(false);
     }
 
-    //상점 화면을 닫는다 (저장이 끝난 뒤 GameManager가 호출)
+    //상점 화면을 닫는다. 일차 종료 때는 부르지 않는다 (씬 재로드로 사라지며, 먼저 닫으면 재로드 전 한 프레임 뒤 패널이 비친다)
     public void Hide()
     {
         HideSaving();

@@ -138,8 +138,9 @@ public class GameManager : MonoBehaviour
         //일차 종료 시 자동저장 (침대 취침, 랜턴 소진 모두). 마지막 화면에 "저장 중"을 띄운 채 저장한다.
         Data.day++;
         yield return SaveRoutine(lastScreen);
-        if (shopUI != null) shopUI.Hide();
 
+        //화면(상점·정산 패널·암전)은 끄지 않고 그대로 재로드한다. 씬 재로드가 한 프레임 뒤에 끝나므로,
+        //여기서 상점을 끄면 그 한 프레임 동안 뒤에 남은 정산 패널이 비쳐 보인다. 재로드하면 모두 사라진다.
         ReloadScene();
     }
 
