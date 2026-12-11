@@ -46,14 +46,34 @@ public class CrowFlyby : MonoBehaviour
     void Update()
     {
         if (!flying) return;
-
         transform.position += Vector3.left * (flySpeed * pixelsPerUnit * Time.unscaledDeltaTime);
-        if (transform.position.x <= endX)
+    }
+
+    //애니메이션(회전, 꼬리 켜고 끄기)이 반영된 뒤 판정한다.
+    //기준점이 endX를 지났고, 지금 그려지는 모든 부품의 오른쪽 끝도 화면 왼쪽 밖(0 이하)이면 끝.
+    void LateUpdate()
+    {
+        if (!flying) return;
+        if (transform.position.x > endX) return;
+        if (GetVisibleRightEdge() > 0f) return;
+
+        flying = false;
+        IsDone = true;
+        gameObject.SetActive(false);
+    }
+
+    //켜져 있는 UI Image 부품들의 화면 오른쪽 끝(픽셀). Overlay Canvas라 월드 좌표가 곧 화면 픽셀이다
+    float GetVisibleRightEdge()
+    {
+        float right = float.NegativeInfinity;
+        Vector3[] corners = new Vector3[4];
+        foreach (Image image in GetComponentsInChildren<Image>())
         {
-            flying = false;
-            IsDone = true;
-            gameObject.SetActive(false);
+            if (!image.enabled || image.sprite == null) continue;
+            image.rectTransform.GetWorldCorners(corners);
+            foreach (Vector3 c in corners) right = Mathf.Max(right, c.x);
         }
+        return right;
     }
 
     //SpriteRenderer → UI Image. 크기/기준점은 스프라이트 그대로(유닛 단위), 앞뒤 순서는 sortingOrder를 형제 순서로 옮긴다.
@@ -127,19 +147,32 @@ public class CrowFlyby : MonoBehaviour
 
     //SpriteRenderer 부품과 UI Image 부품(크기는 유닛 단위)을 모두 포함한 전체 범위.
     //범위를 못 재면 화면 끝에서 반쯤 보인 채 나타나고 사라지며, 세로 가운데도 맞지 않는다.
+    //꺼져 있는 부품(애니메이션이 켜고 끄는 꼬리 Crow_Trail 등)도 포함한다.
     Bounds GetSpriteBounds()
     {
         bool hasAny = false;
         Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
 
-        foreach (SpriteRenderer sr in GetComponentsInChildren<SpriteRenderer>())
+        Vector3[] corners = new Vector3[4];
+        foreach (SpriteRenderer sr in GetComponentsInChildren<SpriteRenderer>(true))
         {
-            if (!hasAny) { bounds = sr.bounds; hasAny = true; }
-            else bounds.Encapsulate(sr.bounds);
+            if (sr.sprite == null) continue;
+            //꺼진 오브젝트의 sr.bounds는 비어 있으므로 스프라이트 범위를 직접 월드로 옮긴다
+            Bounds local = sr.sprite.bounds;
+            Vector3 min = local.min, max = local.max;
+            if (sr.flipX) { float t = min.x; min.x = -max.x; max.x = -t; }
+            if (sr.flipY) { float t = min.y; min.y = -max.y; max.y = -t; }
+            corners[0] = new Vector3(min.x, min.y); corners[1] = new Vector3(min.x, max.y);
+            corners[2] = new Vector3(max.x, max.y); corners[3] = new Vector3(max.x, min.y);
+            foreach (Vector3 lc in corners)
+            {
+                Vector3 c = sr.transform.TransformPoint(lc);
+                if (!hasAny) { bounds = new Bounds(c, Vector3.zero); hasAny = true; }
+                else bounds.Encapsulate(c);
+            }
         }
 
-        Vector3[] corners = new Vector3[4];
-        foreach (Image image in GetComponentsInChildren<Image>())
+        foreach (Image image in GetComponentsInChildren<Image>(true))
         {
             image.rectTransform.GetWorldCorners(corners);
             foreach (Vector3 c in corners)
