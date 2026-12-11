@@ -29,7 +29,7 @@
 - 취소 조건: 버튼을 뗌 / 범위 이탈 / 대상 블록이 사라짐 / 조준 칸이 바뀜(이후 새 칸에서 재시작) / 일차 종료
 - 파괴 시: 앞 타일 제거 + 그 칸에 해당 층의 뒷배경 타일 설치 (벽타기 가능 공간이 됨)
 - 진행도에 맞춰 균열 애니메이션 표시 (`BlockBreakEffect`, 프리팹 `Break_Animation`)
-- 블록이 부서지는 순간 그 칸에서 파편 파티클 한 번 재생 (`BlockBreakEffect.breakParticlePrefab`, 프리팹 `Effect`). 다이너마이트로 부서지는 칸에도 칸마다 나온다
+- 블록이 부서지는 순간 그 칸에서 파편 파티클 한 번 재생 (`BlockBreakEffect.breakParticlePrefab`, 프리팹 `Effect`). 다이너마이트로 부서지는 칸에도 칸마다 나온다. 재생·정리는 `OneShotParticle`(다이너마이트 폭발 이펙트와 공용)
 - 마법봉(Lv6)으로 캔 블록은 마법봉 전용 파괴 이펙트 (`BlockBreakEffect.magicBreakParticlePrefab`, 프리팹 `Effect/Magic_Effect`, 비우면 일반 이펙트). 마법봉으로 캘 때 균열 표시 여부는 `showCrackWithMagicWand`. 다이너마이트로 부서진 칸은 마법봉을 들고 있어도 일반 이펙트
 - 이벤트: `OnMiningStarted(cell, duration)`, `OnMiningCancelled`, `OnBlockBroken(cell)`. `OnBlockBroken`/`OnBlockMined`를 받는 동안 `MiningController.BreakingWithTool`이 true면 곡괭이(마법봉 포함)로 캔 블록, false면 다이너마이트 등
 

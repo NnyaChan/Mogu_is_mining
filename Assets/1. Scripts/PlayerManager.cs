@@ -81,6 +81,15 @@ public class PlayerManager : MonoBehaviour
         return anim != null ? anim.PlayThrow(level) : 0f;
     }
 
+    //이번 던지기에서 던지기 애니메이션의 다이너마이트 이미지가 마지막으로 보였던 위치 (폭발 위치). EndThrow 전에 읽을 것.
+    //이미지가 한 번도 보이지 않았으면(PlayerAnimation·이미지·클립 없음) false.
+    public bool TryGetThrownDynamitePosition(out Vector3 position)
+    {
+        if (anim != null && anim.TryGetThrownDynamitePosition(out position)) return true;
+        position = transform.position;
+        return false;
+    }
+
     //던지기가 끝났을 때(폭발 후) 호출한다. 이동 입력을 다시 받고, 애니메이션을 대기 상태로 되돌린다.
     public void EndThrow()
     {

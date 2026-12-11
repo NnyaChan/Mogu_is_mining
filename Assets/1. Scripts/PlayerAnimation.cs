@@ -101,6 +101,12 @@ public class PlayerAnimation : MonoBehaviour
 
     int appliedWeaponLevel = -1; //Weapon 스프라이트를 마지막으로 맞춘 곡괭이 단계 (-1 = 아직 안 맞춤)
 
+    //던지기 중 다이너마이트 이미지가 마지막으로 보였던 위치 (스프라이트 중앙). 폭발 위치로 쓴다.
+    //이미지는 클립 끝(폭발)보다 먼저 꺼지므로, 보이는 동안 매 프레임 기록해 둔다.
+    bool trackingDynamite;       //PlayThrow ~ PlayIdle 사이
+    bool hasDynamitePosition;    //이번 던지기에서 이미지가 한 번이라도 보였는가
+    Vector3 lastDynamitePosition;
+
     //지금 곡괭이 단계 (MiningController와 같은 기준: PlayerData.pickaxeLevel, GameManager가 없으면 1)
     int PickaxeLevel => mining != null ? mining.ToolLevel : 1;
 
@@ -156,6 +162,12 @@ public class PlayerAnimation : MonoBehaviour
         UpdateMagic();
     }
 
+    //Animator가 그 프레임의 자세를 적용한 뒤에 읽어야 하므로 LateUpdate
+    void LateUpdate()
+    {
+        TrackDynamite();
+    }
+
     // ───────── 손에 든 도구 (Weapon) ─────────
 
     //모델 아래(자식의 자식 포함)에서 이름이 Weapon인 오브젝트의 SpriteRenderer를 찾는다. 없으면 경고 후 null
@@ -185,6 +197,23 @@ public class PlayerAnimation : MonoBehaviour
         }
         if (frontDynamite != null) frontDynamite.sprite = sprite;
         if (backDynamite != null) backDynamite.sprite = sprite;
+    }
+
+    //던지는 중이면 지금 켜진 모델의 다이너마이트 이미지가 보일 때마다 위치를 기록한다 (클립이 m_IsActive로 껐다 켰다 한다).
+    void TrackDynamite()
+    {
+        if (!trackingDynamite) return;
+        SpriteRenderer renderer = isClimb ? backDynamite : frontDynamite;
+        if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy || renderer.sprite == null) return;
+        lastDynamitePosition = renderer.bounds.center;
+        hasDynamitePosition = true;
+    }
+
+    //이번 던지기에서 다이너마이트 이미지가 마지막으로 보였던 위치. 한 번도 보이지 않았으면(이미지·클립 없음) false.
+    public bool TryGetThrownDynamitePosition(out Vector3 position)
+    {
+        position = lastDynamitePosition;
+        return hasDynamitePosition;
     }
 
     //곡괭이 단계가 바뀌면 (다음 날 배송, DebugMode 조정 포함) 앞·뒷모습 Weapon 스프라이트를 그 단계의 것으로 바꾼다.
@@ -492,6 +521,8 @@ public class PlayerAnimation : MonoBehaviour
     public float PlayThrow(int level)
     {
         ApplyDynamiteSprite(level);
+        trackingDynamite = true; //이번 던지기의 이미지 위치를 새로 기록한다
+        hasDynamitePosition = false;
         mineHitsLeft = 0; //채굴 애니메이션 반복 중지
         magicAnimator = null;
         Animator animator = ActiveAnimator;
@@ -512,6 +543,7 @@ public class PlayerAnimation : MonoBehaviour
     //지금 켜진 모델을 대기 상태로 되돌린다 (던지기·점프처럼 전환이 없는 클립이 끝났을 때).
     public void PlayIdle()
     {
+        trackingDynamite = false; //던지기가 끝났다 (대기 자세로 돌아가며 이미지 위치가 바뀌기 전에 기록 중지)
         Animator animator = ActiveAnimator;
         int idleHash = Animator.StringToHash(isClimb ? BackIdleName : FrontIdleName);
         if (animator != null && animator.isActiveAndEnabled && animator.HasState(0, idleHash)) animator.Play(idleHash, 0, 0f);

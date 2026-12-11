@@ -84,74 +84,11 @@ public class BlockBreakEffect : MonoBehaviour
         PlayBreakParticle(cell, magic ? magicBreakParticlePrefab : breakParticlePrefab);
     }
 
-    //부서진 칸 중앙에 파티클을 하나 만들어 한 번 재생하고, 다 끝나면 지운다.
+    //부서진 칸 중앙에 파티클을 하나 만들어 한 번 재생하고, 다 끝나면 지운다 (OneShotParticle).
     //다이너마이트로 여러 칸이 동시에 부서지거나, 마법봉 애니메이션 한 번 동안 여러 칸을 캐도 칸마다 하나씩 나온다.
     void PlayBreakParticle(Vector3Int cell, GameObject prefab)
     {
-        if (prefab == null) return;
-
-        GameObject obj = Instantiate(prefab, frontTilemap.GetCellCenterWorld(cell), Quaternion.identity);
-        ParticleSystem[] systems = obj.GetComponentsInChildren<ParticleSystem>();
-        if (systems.Length == 0)
-        {
-            Destroy(obj, 2f); //파티클이 없는 프리팹이면 2초 뒤에 지운다
-            return;
-        }
-
-        float maxLifetime = 0f;
-        foreach (ParticleSystem ps in systems)
-        {
-            ParticleSystem.MainModule main = ps.main;
-            main.loop = false; //반복 재생이면 끝나지 않으므로 한 번만 재생
-            maxLifetime = Mathf.Max(maxLifetime, main.startDelay.constantMax + main.duration + main.startLifetime.constantMax);
-            ps.Play(); //Play On Awake가 꺼져 있어도 재생되도록
-        }
-        StartCoroutine(DestroyWhenFinished(obj, systems, maxLifetime));
-    }
-
-    //파티클이 화면에서 모두 사라지면 바로 지운다. (Duration이 길어도 입자가 다 사라진 시점에 지움)
-    //혹시 끝나지 않더라도 계산한 최대 수명이 지나면 지운다.
-    System.Collections.IEnumerator DestroyWhenFinished(GameObject obj, ParticleSystem[] systems, float maxLifetime)
-    {
-        float elapsed = 0f;
-        yield return null; //재생 첫 프레임에는 아직 입자가 없을 수 있으므로 한 프레임 기다린다
-
-        while (obj != null && elapsed < maxLifetime)
-        {
-            bool alive = false;
-            foreach (ParticleSystem ps in systems)
-            {
-                if (ps == null) continue;
-                //방출이 아직 남아 있거나(시작 지연 포함) 화면에 입자가 남아 있으면 살아 있음
-                if (ps.particleCount > 0 || (ps.isEmitting && ps.time < ps.main.startDelay.constantMax + EmissionEndTime(ps)))
-                {
-                    alive = true;
-                    break;
-                }
-            }
-            if (!alive) break;
-
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-
-        if (obj != null) Destroy(obj);
-    }
-
-    //Burst만 쓰는 파티클은 마지막 Burst 시각 이후에는 더 나오지 않는다. 그 외에는 Duration 끝까지 방출.
-    static float EmissionEndTime(ParticleSystem ps)
-    {
-        ParticleSystem.EmissionModule emission = ps.emission;
-        bool hasRate = emission.rateOverTime.constantMax > 0f || emission.rateOverDistance.constantMax > 0f;
-        if (hasRate || emission.burstCount == 0) return ps.main.duration;
-
-        float last = 0f;
-        for (int i = 0; i < emission.burstCount; i++)
-        {
-            ParticleSystem.Burst burst = emission.GetBurst(i);
-            last = Mathf.Max(last, burst.time + burst.repeatInterval * Mathf.Max(0, burst.cycleCount - 1));
-        }
-        return last;
+        OneShotParticle.Spawn(prefab, frontTilemap.GetCellCenterWorld(cell));
     }
 
     void Hide() { effect.SetActive(false); }
