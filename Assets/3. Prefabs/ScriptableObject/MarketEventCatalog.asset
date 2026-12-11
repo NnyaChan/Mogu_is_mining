@@ -1,0 +1,74 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7bd12f7da6ab2c4bb7d5e197577f8fb, type: 3}
+  m_Name: MarketEventCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::MarketEventCatalog
+  firstEventDay: 4
+  dailyChance: 0.25
+  noRepeatUntilDay: 20
+  limitWindowDays: 10
+  maxEventsInWindow: 3
+  events:
+  - id: Gold_Event_0
+    content: "\uC0C8\uB85C\uC6B4 \uAE08\uAD11\uC774 \uC0DD\uACBC\uB2E4!"
+    image: {fileID: 0}
+    mineral: 5
+    eventPrice: 6
+    caption: "\uAE08\uC758 \uAC00\uACA9\uC774 \uD558\uB77D\uD569\uB2C8\uB2E4\n10G->6G"
+  - id: Gold_Event_1
+    content: "\uC0C8\uB85C\uC6B4 \uC720\uD589 \uC624\uB2C9\uC2A4 \uCF54\uC5B4, \uC2DC\uD06C\uD55C
+      \uBE14\uB799\uC758 \uB9E4\uB825 \uAE09\uBD80\uC0C1"
+    image: {fileID: 0}
+    mineral: 6
+    eventPrice: 20
+    caption: "\uD751\uC694\uC11D\uC758 \uAC00\uACA9\uC774 \uC0C1\uC2B9\uD569\uB2C8\uB2E4\n15G->20G"
+  - id: Gold_Event_2
+    content: "S\uAD6D \uC0AC\uD30C\uC774\uC5B4 \uAD11\uC0B0\uC774 \uD3D0\uAD11\uD588\uB2E4"
+    image: {fileID: 0}
+    mineral: 7
+    eventPrice: 40
+    caption: "\uC0AC\uD30C\uC774\uC5B4\uC758 \uAC00\uACA9\uC774 \uC0C1\uC2B9\uD569\uB2C8\uB2E4\n20G->40G"
+  - id: Gold_Event_3
+    content: "D\uC0AC\uC758 \uC0C8\uB85C\uC6B4 \uC5D0\uBA54\uB784\uB4DC \uC8FC\uC5BC\uB9AC
+      \uB77C\uC778 \uB7F0\uCE6D"
+    image: {fileID: 0}
+    mineral: 8
+    eventPrice: 50
+    caption: "\uC5D0\uBA54\uB784\uB4DC\uC758 \uAC00\uACA9\uC774 \uC0C1\uC2B9\uD569\uB2C8\uB2E4\n25G->50G"
+  - id: Gold_Event_4
+    content: "G\uAC00\uC218 \uBBA4\uBE44 \uC18D 10\uC5B5\uACE8\uB4DC \uBC18\uC9C0\uC758
+      \uC815\uCCB4\uB294?"
+    image: {fileID: 0}
+    mineral: 9
+    eventPrice: 80
+    caption: "\uB8E8\uBE44\uC758 \uAC00\uACA9\uC774 \uC0C1\uC2B9\uD569\uB2C8\uB2E4\n50G->80G"
+  - id: Gold_Event_5
+    content: "\uC601\uC6D0\uD55C \uC0AC\uB791\uC758 \uC0C1\uC9D5, \uC0C8\uB85C\uC6B4
+      \uB2E4\uC774\uC544 \uBC18\uC9C0 \uB77C\uC778 \uB7F0\uCE6D"
+    image: {fileID: 0}
+    mineral: 10
+    eventPrice: 150
+    caption: "\uB2E4\uC774\uC544\uC758 \uAC00\uACA9\uC774 \uC0C1\uC2B9\uD569\uB2C8\uB2E4\n100G->150G"
+  - id: Gold_Event_6
+    content: "XX\uC5F0\uAD6C\uC18C \uCC9C\uC5F0\uACFC \uAD6C\uBCC4 \uBD88\uAC00\uB2A5\uD55C
+      \uB7A9\uB2E4\uC774\uC544 \uAC1C\uBC1C\uC131\uACF5"
+    image: {fileID: 0}
+    mineral: 10
+    eventPrice: 70
+    caption: "\uB2E4\uC774\uC544\uC758 \uAC00\uACA9\uC774 \uD558\uB77D\uD569\uB2C8\uB2E4\n100G->70G"
+  - id: Gold_Event_7
+    content: "\uC774\uC81C \uBD89\uC740 \uBCF4\uC11D\uC740 \uB8E8\uBE44\uAC00 \uC544\uB2CC
+      \uC2A4\uD53C\uB12C\uC774 \uC778\uAE30!"
+    image: {fileID: 0}
+    mineral: 9
+    eventPrice: 30
+    caption: "\uB8E8\uBE44\uC758 \uAC00\uACA9\uC774 \uD558\uB77D\uD569\uB2C8\uB2E4\n50G->30G"
