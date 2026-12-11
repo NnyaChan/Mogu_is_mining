@@ -22,6 +22,7 @@ public class GameManager : MonoBehaviour
     public ItemCatalog ItemCatalog => itemCatalog; //아이템 효과 수치. 연결되지 않았으면 null
     public BlockCatalog BlockCatalog => blockCatalog; //광물 가격·아이콘 (획득 팝업 등). 연결되지 않았으면 null
     public MarketEvent TodayMarketEvent { get; private set; } //오늘의 시세 이벤트 (없는 날은 null). 게임 씬이 열릴 때 고른다
+    public bool RescuedToday { get; private set; } //오늘 조난해 지상으로 구조되었는가 (광산 재입장 불가). 씬이 열릴 때 false
 
     //디버그 세션: DebugMode를 한 번이라도 켜면 이번 실행이 끝날 때까지 true.
     //이 동안의 자동저장은 save_debug.json에만 일어나고, 지금 슬롯의 세이브 파일은 변경되지 않는다.
@@ -37,6 +38,7 @@ public class GameManager : MonoBehaviour
     //조난(지하에서 일차 종료) 시 구출비용(G). 순서 = 1층~5층, 일차가 끝난 순간 서 있던 층 기준.
     //층 수보다 짧으면 마지막 값을 쓴다. 소지금이 모자라면 마이너스가 된다
     [SerializeField] int[] rescueCostByFloor = { 5, 15, 30, 50, 75 };
+    [SerializeField] float rescueWakeFadeSeconds = 0.5f; //구조 후 지상에서 눈을 뜰 때 검은 화면이 걷히는 시간(초)
 
     private void Awake()
     {
@@ -73,11 +75,64 @@ public class GameManager : MonoBehaviour
     }
 
     //일차 종료. 랜턴이 모두 떨어졌을 때와 침대에서 잠들 때 호출된다.
+    //지하에서 랜턴이 꺼지면(조난) 하루를 바로 끝내지 않고 구조 → 지상에서 다시 진행한다. 침대에서 자야 하루가 끝난다.
     public void EndDay(Zone zoneAtEnd)
     {
         if (State != GameState.Playing) return; //중복 호출 방지
         State = GameState.Ending;
-        StartCoroutine(EndDayRoutine(zoneAtEnd));
+        if (zoneAtEnd != Zone.Surface) StartCoroutine(RescueRoutine());
+        else StartCoroutine(EndDayRoutine());
+    }
+
+    //조난 구조: 광물 절반 손실 → 암전(까마귀 없음) → 구조 청구서 팝업(구출비용 + 사라진 광물) → 넘어가기
+    //→ 구출비용 지불 → 지상(RescueSpot)으로 이동 → 화면이 밝아지고 다시 조작 가능. 이후 침대에서 자면 평소 일차 종료 흐름.
+    IEnumerator RescueRoutine()
+    {
+        Debug.Log($"[{Day}일차] 지하에서 랜턴 소진 (조난)");
+
+        int cost = GetRescueCost(); //플레이어를 옮기기 전, 랜턴이 꺼진 순간의 층 기준
+        List<SettlementLine> lost = Settlement.ApplyRescuePenalty(Data, blockCatalog);
+
+        BlackoutFader fader = FindAnyObjectByType<BlackoutFader>();
+        if (fader != null) yield return fader.FadeOut(false);
+
+        //구조 청구서 팝업. 씬에 없거나 연결이 빠져 있으면 팝업 없이 넘어간다.
+        RescuePopupUI popup = FindAnyObjectByType<RescuePopupUI>(FindObjectsInactive.Include);
+        if (popup != null && popup.IsReady) yield return popup.Show(cost, lost);
+        else Debug.LogError("[조난] 구조 청구서 팝업(RescuePopupUI)이 없거나 panel/nextButton이 연결되지 않아 팝업 없이 지상으로 옮깁니다.");
+
+        Settlement.PayRescueCost(Data, cost);
+        MoveToRescueSpot();
+        RescuedToday = true;
+
+        if (popup != null) popup.Hide();
+        if (fader != null) yield return fader.FadeIn(rescueWakeFadeSeconds);
+
+        State = GameState.Playing;
+        Debug.Log("[조난] 지상에서 눈을 뜸. 침대에서 자면 하루가 끝납니다.");
+    }
+
+    //조난 구조 후 플레이어를 지상으로 옮기고 광산 밖 상태로 바꾼다 (카메라 경계도 지상으로).
+    //RescueSpot이 없으면 광산에서 나오는 동굴의 도착 지점을 쓴다.
+    void MoveToRescueSpot()
+    {
+        PlayerManager player = FindAnyObjectByType<PlayerManager>();
+        ZoneDetector zone = FindAnyObjectByType<ZoneDetector>();
+
+        Transform target = null;
+        RescueSpot spot = FindAnyObjectByType<RescueSpot>();
+        if (spot != null) target = spot.transform;
+        else
+        {
+            foreach (CaveEntrance cave in FindObjectsByType<CaveEntrance>(FindObjectsInactive.Exclude))
+            {
+                if (!cave.EntersMine && cave.Destination != null) { target = cave.Destination; break; }
+            }
+            Debug.LogWarning($"[조난] 씬에 RescueSpot이 없어 {(target != null ? $"동굴 도착 지점({target.name})" : "현재 위치")}으로 옮깁니다.");
+        }
+
+        if (player != null && target != null) player.TeleportTo(target.position);
+        if (zone != null) zone.SetInMine(false);
     }
 
     //일차가 끝난 순간 플레이어가 있는 층의 구출비용. 층을 알 수 없으면 1층 값을 쓴다.
@@ -102,17 +157,13 @@ public class GameManager : MonoBehaviour
         return cost;
     }
 
-    IEnumerator EndDayRoutine(Zone zoneAtEnd)
+    IEnumerator EndDayRoutine()
     {
-        string result = (zoneAtEnd == Zone.Surface) ? "지상(귀환 성공)" : "지하(조난)";
-        Debug.Log($"[{Day}일차 종료] 종료 시점 상태: {result}");
-
-        //조난: 오늘 광물 절반(종류별 내림) + 구출비용
-        bool stranded = zoneAtEnd != Zone.Surface;
-        if (stranded) Settlement.ApplyRescuePenalty(Data);
+        Debug.Log($"[{Day}일차 종료]{(RescuedToday ? " (조난 구조된 날)" : "")}");
 
         //정산 금액 계산 (밤 흐름: 암전 → 정산 → 상점 → 저장 → 재로드). 획득액으로 까마귀 여부를 정하므로 암전보다 먼저 계산만 한다.
-        SettlementReport report = Settlement.Calculate(Data, blockCatalog, stranded ? GetRescueCost() : 0, TodayMarketEvent); //오늘 시세 이벤트 광물은 이벤트 가격
+        //조난한 날은 광물이 이미 절반으로 줄었고 구출비용도 이미 빠져 있다 (RescueRoutine).
+        SettlementReport report = Settlement.Calculate(Data, blockCatalog, TodayMarketEvent); //오늘 시세 이벤트 광물은 이벤트 가격
 
         //암전 연출 (애니메이션 + 까마귀). 침대에 눕거나 랜턴이 꺼진 직후 바로 재생한다. 오늘 획득액이 0이면 까마귀 없이 암전만 한다.
         //암전 화면은 씬 재로드 때까지 켜진 채로 남아, 정산·상점 화면의 배경이 된다. 씬에 BlackoutFader가 없으면 건너뛴다.
@@ -247,6 +298,7 @@ public class GameManager : MonoBehaviour
         else TodayMarketEvent = null;
 
         State = GameState.Playing;
+        RescuedToday = false;
         SetPaused(false); //멈춘 채로 씬이 바뀌어도 새 씬은 흐르는 시간으로 시작
         Debug.Log($"[{Day}일차 시작]");
     }

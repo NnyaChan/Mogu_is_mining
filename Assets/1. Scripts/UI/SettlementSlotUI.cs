@@ -32,6 +32,20 @@ public class SettlementSlotUI : MonoBehaviour
         }
     }
 
+    //구조 청구서 팝업(RescuePopupUI)의 사라진 광물 칸. 수량은 lostFormat으로 적는다 (예: "- {0}" → "- 4")
+    public void SetupLost(SettlementLine line, string lostFormat)
+    {
+        Setup(line);
+        if (countText != null) countText.text = string.Format(lostFormat, line.count);
+    }
+
+    //이름·수량 글자만 바꾼다. 아이콘은 씬에 놓아 둔 그대로 둔다. (구조 청구서 팝업의 구출비용 칸)
+    public void SetTexts(string name, string count)
+    {
+        if (nameText != null) nameText.text = name;
+        if (countText != null) countText.text = count;
+    }
+
     //목록 맨 위 총 골드 칸. gold: 오늘 번 골드 합계, icon: 없으면 아이콘 자리를 숨긴다
     public void SetupTotal(int gold, Sprite icon)
     {
