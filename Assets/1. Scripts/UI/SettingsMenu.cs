@@ -7,7 +7,7 @@ using UnityEngine.UI;
 //  계속하기               → 창을 닫고 게임 재개
 //  메인화면으로           → "저장되지 않는다" 안내 창
 //      ├ 메인화면으로     → 저장하지 않고 시작 화면으로 (GameManager.ReturnToTitle: 오늘 진행은 버리고 마지막 저장 상태로)
-//      └ 게임으로 돌아가기 → 안내 창과 설정 창을 모두 닫고 게임 재개
+//      └ 게임으로 돌아가기 → 안내 창만 닫고 설정 창으로 돌아간다
 //    (안내 창이 연결되지 않았으면 안내 없이 바로 시작 화면으로)
 //임시 키: ESC(PlayerInput 이벤트 Player/Pause → TogglePause)로 열고 닫는다. 안내 창이 떠 있을 때 ESC를 누르면 모두 닫고 게임으로 돌아간다.
 //일차 종료 연출(정산·상점·암전) 중이나 저장 실패 팝업이 떠 있을 때는 열리지 않는다.
@@ -38,7 +38,7 @@ public class SettingsMenu : MonoBehaviour
         if (continueButton != null) continueButton.onClick.AddListener(Close);
         if (titleButton != null) titleButton.onClick.AddListener(OpenTitleConfirm);
         if (titleConfirmButton != null) titleConfirmButton.onClick.AddListener(GoToTitle);
-        if (backToGameButton != null) backToGameButton.onClick.AddListener(Close);
+        if (backToGameButton != null) backToGameButton.onClick.AddListener(CloseTitleConfirm);
 
         if (panel != null) panel.SetActive(false);
         if (titleConfirmPanel != null) titleConfirmPanel.SetActive(false);
@@ -78,7 +78,7 @@ public class SettingsMenu : MonoBehaviour
         Debug.Log("[설정] 설정 창 열림");
     }
 
-    //계속하기 / 게임으로 돌아가기 / ESC: 모든 창을 닫고 게임 재개
+    //계속하기 / ESC: 모든 창을 닫고 게임 재개
     public void Close()
     {
         if (titleConfirmPanel != null) titleConfirmPanel.SetActive(false);
@@ -95,6 +95,12 @@ public class SettingsMenu : MonoBehaviour
     }
 
     //저장하지 않고 시작 화면으로. ReturnToTitle이 일시정지를 풀고 마지막 저장 상태로 되돌린다
+    //게임으로 돌아가기: 안내 창만 닫는다 (설정 창은 열린 채, 게임은 계속 멈춘 상태)
+    void CloseTitleConfirm()
+    {
+        if (titleConfirmPanel != null) titleConfirmPanel.SetActive(false);
+    }
+
     void GoToTitle()
     {
         GameManager gm = GameManager.Instance;
