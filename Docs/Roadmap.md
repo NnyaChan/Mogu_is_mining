@@ -82,8 +82,8 @@
 
 #### B. 시세 이벤트 (5번)
 
-- [ ] **에셋 만들기**: `3. Prefabs/ScriptableObject/`에서 Create → MyGame → Market Event Catalog. 이벤트 8개와 발생 규칙은 기획값으로 미리 채워져 있으니 이벤트마다 `image`(이벤트 내용 그림)만 넣는다. 하단 문구는 필요하면 인스펙터에서 수정
-- [ ] **`GameManager` 연결**: `Market Event Catalog` 칸에 위 에셋 연결 (비어 있으면 이벤트가 발생하지 않음)
+- [x] **에셋 만들기** (완료, `MarketEventCatalog.asset`): `3. Prefabs/ScriptableObject/`에서 Create → MyGame → Market Event Catalog. 이벤트 8개와 발생 규칙은 기획값으로 미리 채워져 있으니 이벤트마다 `image`(이벤트 내용 그림)만 넣는다. 하단 문구는 필요하면 인스펙터에서 수정
+- [x] **`GameManager` 연결** (StartScene 완료): `Market Event Catalog` 칸에 위 에셋 연결 (비어 있으면 이벤트가 발생하지 않음). MainScene의 GameManager는 아직 비어 있어 MainScene을 바로 실행하면 이벤트가 발생하지 않는다
 - [ ] **표지판 판정 영역**: `Interactable` 아래에 자식 오브젝트 → Collider2D(**Is Trigger**) + 다른 상호작용 오브젝트와 같은 레이어 → **이 콜라이더 오브젝트에** `EventSign` 붙이기 (그림 오브젝트 `EventSing`에 붙이면 E키가 인식되지 않음)
 - [ ] **시세 이벤트 창 배치** (MainScene Canvas): 패널(평소엔 꺼 둠) 안에 뒷 배경, 이벤트 그림 Image, 하단 문구 TMP, 닫기 Button
 - [ ] **`MarketEventUI` 연결**: Canvas 아래 켜져 있는 오브젝트에 붙이고 `panel` / `eventImage` / `captionText` / `closeButton` 연결

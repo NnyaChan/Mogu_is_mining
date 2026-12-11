@@ -1927,7 +1927,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   blockCatalog: {fileID: 11400000, guid: 8d1eb6918b47b8c47a29ef177d6b33b0, type: 2}
   itemCatalog: {fileID: 11400000, guid: 0cba23de89bf1a245b9643d76ef1889b, type: 2}
-  marketEventCatalog: {fileID: 0}
+  marketEventCatalog: {fileID: 11400000, guid: 3c6a93c210ac2d747ba8db7ea43dd0d0, type: 2}
   titleSceneName: StartScene
   rescueCostByFloor: 050000000f0000001e000000320000004b000000
 --- !u!4 &1968059352
