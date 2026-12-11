@@ -9782,6 +9782,7 @@ GameObject:
   - component: {fileID: 1568392487}
   - component: {fileID: 1568392488}
   - component: {fileID: 1568392489}
+  - component: {fileID: 1568392490}
   m_Layer: 0
   m_Name: Mining
   m_TagString: Untagged
@@ -9853,6 +9854,20 @@ MonoBehaviour:
   breakParticlePrefab: {fileID: 6926483772734463458, guid: a198d867c77c57a4ca2c90d3af272c95, type: 3}
   magicBreakParticlePrefab: {fileID: 2264915165690427308, guid: 41504395a0d3a97439e8dc6feb2cd60a, type: 3}
   showCrackWithMagicWand: 0
+--- !u!114 &1568392490
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1568392484}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b565ef489e5eb574a9428668293def2b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DynamiteThrower
+  explosionEffectPrefab: {fileID: 5607695274271419660, guid: 4b1b644e37899e74ebfe4bc8055c3348, type: 3}
+  effectBaseDiameter: 1
 --- !u!1 &1626637671
 GameObject:
   m_ObjectHideFlags: 0
@@ -10806,7 +10821,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2036441150}
   - component: {fileID: 2036441153}
-  - component: {fileID: 2036441152}
   - component: {fileID: 2036441151}
   m_Layer: 0
   m_Name: Items
@@ -10842,18 +10856,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b3e170a508121f44ca0ca3c85c30e2aa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Inventory
---- !u!114 &2036441152
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2036441149}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b565ef489e5eb574a9428668293def2b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DynamiteThrower
 --- !u!114 &2036441153
 MonoBehaviour:
   m_ObjectHideFlags: 0
