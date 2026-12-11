@@ -55,6 +55,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - `MarketEventCatalog`(SO) + `MarketEvents` (`Economy/`): 시세 이벤트 목록·발생 규칙, 게임 씬이 열릴 때 그날 이벤트를 골라 `GameManager.TodayMarketEvent`에 둔다(슬롯 시드 `PlayerData.marketSeed` + 일차로 고정, 기록은 `PlayerData.marketEventHistory`). 이벤트 광물은 그날 정산에서 이벤트 가격(`Settlement.Calculate`).
 - `PlayerManager`: 좌우 이동, 벽타기(스페이스바), 순간이동, 바닥·벽타기 가능 판정. 일차 종료 연출 중에는 입력이 멈춘다. 벽타기 진입 시 점프(`IsClimbJumping`: `Back_Jump` 제자리 클립 + 코드가 위로 이동, 그동안 이동·채굴·E키·다이너마이트 불가). 다른 스크립트는 `PlayerManager`만 본다 (`BeginThrow`/`EndThrow`, `IsThrowing` 등).
 - `PlayerAnimation`: `PlayerManager`와 같은 오브젝트. 앞/뒷모습 모델 전환, 좌우 반전, Animator 파라미터 전달, 채굴 애니메이션 단계·반복, 던지기·대기·점프 클립 재생(클립 길이 반환), 곡괭이 단계별 `Weapon` 스프라이트(`ItemCatalog.pickaxeSprites`), 던질 때 손에 든 다이너마이트 단계별 스프라이트(`ItemCatalog.dynamiteSprites`), Lv6 마법봉 전용 채굴 애니메이션(`L_/R_Front_Magic`, `Back_Magic`). `PlayerManager`가 한 방향으로만 부르고, 채굴 시작(`MiningController.OnMiningStarted`)은 직접 구독한다.
+- `TutorialManager` (`UI/`): 1일차에만 동작하는 튜토리얼. 단계별로 안내 오브젝트(WASD·화살표·가이드창·클릭 유도 2개·스페이스바·아이템/랜턴 강조 테두리)를 켜고 끄고 가이드창 문구를 바꾼다. 클릭은 PlayerInput `Player/Mine` → `OnClick`. 세이브 저장 없음.
 - 시스템 간 연결은 `event Action` + `FindAnyObjectByType`로 느슨하게 연결되어 있다. 이 방식을 따를 것.
 
 ## Unity 작업 방식

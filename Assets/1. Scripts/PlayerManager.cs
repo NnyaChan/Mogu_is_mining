@@ -65,6 +65,9 @@ public class PlayerManager : MonoBehaviour
     //다이너마이트를 던지는 중 (던지기 시작 ~ 폭발). 이동·벽타기·상호작용 입력을 받지 않는다.
     public bool IsThrowing { get; private set; }
 
+    //벽타기 모드인가 (점프 중 포함). TutorialManager가 벽타기 성공 판정에 쓴다.
+    public bool IsClimbing => isClimb;
+
     //벽타기 시작 점프 중. 던지기처럼 이동·채굴·상호작용·다이너마이트 입력을 받지 않는다.
     public bool IsClimbJumping { get; private set; }
 

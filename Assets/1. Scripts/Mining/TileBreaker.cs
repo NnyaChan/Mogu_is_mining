@@ -25,6 +25,7 @@ public class TileBreaker : MonoBehaviour
     ZoneDetector zone; //광산 입장 상태 확인용 (포인터 표시 조건)
     MiningController miner; //포인터 색 판정용 (캘 수 있는 블록인가)
     InventoryUI inventoryUI; //인벤토리(칸·토글·펼친 패널) 위에서 누른 클릭은 채굴로 보지 않는다
+    TutorialManager tutorial; //튜토리얼 클릭 안내(아이템·랜턴·침대) 중에는 채굴하지 않는다 (없어도 됨)
 
     //다른 스크립트가 읽는 참조 (읽기 전용)
     public GameObject Player => player;
@@ -56,7 +57,10 @@ public class TileBreaker : MonoBehaviour
         zone = FindAnyObjectByType<ZoneDetector>();
         miner = FindAnyObjectByType<MiningController>();
         inventoryUI = FindAnyObjectByType<InventoryUI>();
+        tutorial = FindAnyObjectByType<TutorialManager>();
     }
+
+    bool TutorialBlocksMining => tutorial != null && tutorial.BlocksMining;
 
     void Update()
     {
@@ -65,6 +69,9 @@ public class TileBreaker : MonoBehaviour
         bool showPointer = zone != null && zone.InMine && !locked;
         if (pointer.gameObject.activeSelf != showPointer) pointer.gameObject.SetActive(showPointer);
         if (locked) return;
+
+        //누른 채로 튜토리얼 클릭 안내 단계에 들어가면 진행 중이던 채굴도 멈춘다 (떼었다 다시 눌러도 안내가 끝날 때까지 채굴 안 함)
+        if (minePressed && TutorialBlocksMining) minePressed = false;
 
         worldMouseTrans = Camera.main.ScreenToWorldPoint(mouseTrans); //월드좌표로 좌표변경
         direction = worldMouseTrans - player.transform.position; //방향벡터 계산
@@ -115,6 +122,8 @@ public class TileBreaker : MonoBehaviour
             if (inventoryUI != null && inventoryUI.IsPointerOver) return;
             //일시정지 중(설정 창)에 누른 클릭은 버튼용이다. 계속하기를 누르고 바로 뒤의 블록을 캐지 않도록, 떼었다 다시 누를 때까지 무시한다
             if (GameManager.Instance != null && GameManager.Instance.IsPaused) return;
+            //튜토리얼 클릭 안내 중(과 안내를 넘긴 그 클릭)에는 블록을 캐지 않는다
+            if (TutorialBlocksMining) return;
             minePressed = true;
             minePressedFrame = Time.frameCount;
         }
