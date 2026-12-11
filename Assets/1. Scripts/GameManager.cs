@@ -20,6 +20,7 @@ public class GameManager : MonoBehaviour
     public PlayerData Data { get; private set; } //세이브 대상 플레이어 데이터. 씬을 다시 불러와도 유지된다
     public int Day => Data.day;
     public ItemCatalog ItemCatalog => itemCatalog; //아이템 효과 수치. 연결되지 않았으면 null
+    public BlockCatalog BlockCatalog => blockCatalog; //광물 가격·아이콘 (획득 팝업 등). 연결되지 않았으면 null
     public MarketEvent TodayMarketEvent { get; private set; } //오늘의 시세 이벤트 (없는 날은 null). 게임 씬이 열릴 때 고른다
 
     //디버그 세션: DebugMode를 한 번이라도 켜면 이번 실행이 끝날 때까지 true.
