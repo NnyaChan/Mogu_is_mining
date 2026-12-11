@@ -30,6 +30,7 @@
 - 파괴 시: 앞 타일 제거 + 그 칸에 해당 층의 뒷배경 타일 설치 (벽타기 가능 공간이 됨)
 - 진행도에 맞춰 균열 애니메이션 표시 (`BlockBreakEffect`, 프리팹 `Break_Animation`)
 - 블록이 부서지는 순간 그 칸에서 파편 파티클 한 번 재생 (`BlockBreakEffect.breakParticlePrefab`, 프리팹 `Effect`). 다이너마이트로 부서지는 칸에도 칸마다 나온다. 재생·정리는 `OneShotParticle`(다이너마이트 폭발 이펙트와 공용)
+- 파편 파티클 그림은 부서진 칸이 속한 층의 기본 흙 스프라이트로 바꿔 재생 (2026-12-11): 그 층 `FloorData.soilTiles[0]`(비어 있으면 `soilTile`)의 `Tile.sprite`를 Texture Sheet Animation(Sprite 모드)에 넣는다. 광물 블록도 그 층 흙 그림. 스프라이트를 못 찾으면 프리팹 원래 그림. 마법봉 이펙트는 바꾸지 않는다
 - 마법봉(Lv6)으로 캔 블록은 마법봉 전용 파괴 이펙트 (`BlockBreakEffect.magicBreakParticlePrefab`, 프리팹 `Effect/Magic_Effect`, 비우면 일반 이펙트). 마법봉으로 캘 때 균열 표시 여부는 `showCrackWithMagicWand`. 다이너마이트로 부서진 칸은 마법봉을 들고 있어도 일반 이펙트
 - 이벤트: `OnMiningStarted(cell, duration)`, `OnMiningCancelled`, `OnBlockBroken(cell)`. `OnBlockBroken`/`OnBlockMined`를 받는 동안 `MiningController.BreakingWithTool`이 true면 곡괭이(마법봉 포함)로 캔 블록, false면 다이너마이트 등
 
