@@ -10,7 +10,7 @@ using UnityEngine.UI;
 //  → 넘어가기 버튼을 누르면 켰던 오브젝트를 모두 끄고 다음(상점 → 저장 → 암전 → 까마귀)으로 넘어간다.
 //  패널은 끄지 않고 남겨 두어 암전·까마귀가 패널 위로 지나간다. 다음 일차는 씬 재로드로 패널이 꺼진 채 시작한다.
 //정산 화면은 오늘 획득한 광물을 스크롤 목록(광물 한 종류 = SettlementSlotUI 한 칸)으로 보여주고,
-//목록 맨 위에는 오늘 번 총 골드 칸을 넣는다.
+//오늘 번 총 골드는 씬에 미리 배치한 칸(totalSlot)에 표시한다 (Content 안에 있으면 맨 위로 고정).
 //GameManager가 일차 종료 때 찾아서 쓴다. 씬에 없거나 연결이 빠져 있으면 정산은 화면 없이 처리된다.
 public class SettlementUI : MonoBehaviour
 {
@@ -29,10 +29,12 @@ public class SettlementUI : MonoBehaviour
 
     [Header("목록")]
     [SerializeField] SettlementSlotUI slotPrefab;      //광물 한 칸 프리팹
-    [SerializeField] SettlementSlotUI totalSlotPrefab; //선택: 맨 위 총 골드 칸 프리팹. 비우면 광물 칸 프리팹을 같이 쓴다
+    [FormerlySerializedAs("totalSlotPrefab")]
+    [SerializeField] SettlementSlotUI totalSlot;       //선택: 씬에 미리 배치한 총 골드 칸 (Content 안에 두면 맨 위에 고정)
     [SerializeField] Sprite goldIcon;                  //선택: 총 골드 칸 아이콘
     [SerializeField] Transform content;                //Scroll View의 Content (Vertical/Grid Layout Group 권장)
-    [SerializeField] TMP_Text totalText;               //선택: 합계 / 소지금
+    [SerializeField] TMP_Text totalText;               //선택: 이번 일차 획득 골드
+    [SerializeField] string totalTextFormat = "{0}G";  //totalText 문구. {0} 자리에 이번 일차 획득 골드
     [SerializeField] ScrollRect scrollRect;            //선택: 열 때 스크롤을 맨 위로 되돌린다
 
     bool confirmed;
@@ -57,12 +59,7 @@ public class SettlementUI : MonoBehaviour
 
         bool hasEarnings = report.Total > 0;
         BuildSlots(report);
-        if (totalText != null)
-        {
-            string text = $"합계 {report.Total}G";
-            if (report.rescueCost > 0) text += $"\n구출비용 -{report.rescueCost}G";
-            totalText.text = text + $"\n소지금 {moneyBefore}G → {moneyBefore + report.NetChange}G";
-        }
+        if (totalText != null) totalText.text = string.Format(totalTextFormat, report.Total);
 
         HideAll();
         panel.SetActive(true);
@@ -115,15 +112,24 @@ public class SettlementUI : MonoBehaviour
     {
         ClearSlots();
 
+        //총 골드 칸: 씬에 놓아 둔 오브젝트의 내용만 갱신한다
+        if (totalSlot != null && !totalSlot.gameObject.scene.IsValid())
+        {
+            //프리팹 에셋이 연결되어 있으면 화면의 칸이 아니라 에셋이 바뀐다
+            Debug.LogWarning("[정산] totalSlot에 프리팹 에셋이 연결되어 있습니다. 씬(Hierarchy)에 있는 총 골드 칸을 연결하세요.");
+        }
+        else if (totalSlot != null)
+        {
+            totalSlot.SetupTotal(report.Total, goldIcon);
+            if (totalSlot.transform.parent == content) totalSlot.transform.SetAsFirstSibling();
+        }
+        else Debug.LogWarning("[정산] totalSlot이 연결되지 않아 총 골드 칸을 표시하지 않습니다.");
+
         if (slotPrefab == null || content == null)
         {
             Debug.LogWarning("[정산] 슬롯 프리팹 또는 Content가 연결되지 않아 광물 목록을 표시하지 않습니다.");
             return;
         }
-
-        //맨 위: 총 골드 칸
-        SettlementSlotUI totalSlot = Instantiate(totalSlotPrefab != null ? totalSlotPrefab : slotPrefab, content);
-        totalSlot.SetupTotal(report.Total, goldIcon);
 
         foreach (SettlementLine line in report.lines)
         {
@@ -133,13 +139,15 @@ public class SettlementUI : MonoBehaviour
         Debug.Log($"[정산] 목록 표시: 총 골드 {report.Total}G + 광물 {report.lines.Count}종");
     }
 
-    //이전에 만든 칸(그리고 Content 안에 놓아 둔 견본 칸)을 지운다
+    //이전에 만든 칸(그리고 Content 안에 놓아 둔 견본 칸)을 지운다. 총 골드 칸은 남긴다.
     void ClearSlots()
     {
         if (content == null) return;
         for (int i = content.childCount - 1; i >= 0; i--)
         {
-            Destroy(content.GetChild(i).gameObject);
+            Transform child = content.GetChild(i);
+            if (totalSlot != null && child == totalSlot.transform) continue;
+            Destroy(child.gameObject);
         }
     }
 
