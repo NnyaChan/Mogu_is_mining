@@ -24,14 +24,14 @@ MonoBehaviour:
     backTile: {fileID: 11400000, guid: 5f2b6a825bb804a4fa927a09f5bd3a0c, type: 2}
     minerals:
     - mineralTileBase: {fileID: 11400000, guid: 746506d252286114a9f95a4a8625ed58, type: 2}
-      min: 5
-      max: 10
+      min: 10
+      max: 20
     - mineralTileBase: {fileID: 11400000, guid: 8e082f183a5dd914d854d0f6565b3470, type: 2}
-      min: 3
-      max: 5
+      min: 6
+      max: 10
     - mineralTileBase: {fileID: 11400000, guid: 3d274b679bb648a429b6f32747531808, type: 2}
-      min: 1
-      max: 3
+      min: 2
+      max: 6
     outline:
       cornerTopLeft: {fileID: 11400000, guid: 3e28122b2950d7049b7b5f32802682e6, type: 2}
       cornerTopRight: {fileID: 11400000, guid: e5622ed006b18f442b1fd309828d11ef, type: 2}
@@ -56,20 +56,20 @@ MonoBehaviour:
     backTile: {fileID: 11400000, guid: b658f7d48600bb34ebb1df3802a2db2e, type: 2}
     minerals:
     - mineralTileBase: {fileID: 11400000, guid: e3baa0e68f1ba4f4180f4a7bab9bed85, type: 2}
-      min: 7
-      max: 15
+      min: 14
+      max: 30
     - mineralTileBase: {fileID: 11400000, guid: ff7f1bf39bf325a46a4ecd7bde9e8431, type: 2}
-      min: 5
-      max: 10
+      min: 10
+      max: 20
     - mineralTileBase: {fileID: 11400000, guid: 2c7de3230e00752428ec8455c2cdc774, type: 2}
-      min: 3
-      max: 7
+      min: 6
+      max: 14
     - mineralTileBase: {fileID: 11400000, guid: f5afc3d238a16b6408af9bc6eacd608c, type: 2}
-      min: 3
-      max: 5
+      min: 6
+      max: 10
     - mineralTileBase: {fileID: 11400000, guid: 4b29172af716e994494f76837079448a, type: 2}
-      min: 0
-      max: 3
+      min: 2
+      max: 6
     outline:
       cornerTopLeft: {fileID: 11400000, guid: 8cd999fabe439ab4e9eb26e4973997b5, type: 2}
       cornerTopRight: {fileID: 11400000, guid: 9835d1b8894e8754cb83ca7205e9984b, type: 2}
@@ -94,36 +94,36 @@ MonoBehaviour:
     backTile: {fileID: 11400000, guid: a5d1eb5752bea1247ae9c1313614d64c, type: 2}
     minerals:
     - mineralTileBase: {fileID: 11400000, guid: e7fe0b02f27ce9b4c9661c556256057e, type: 2}
-      min: 7
-      max: 15
+      min: 14
+      max: 30
     - mineralTileBase: {fileID: 11400000, guid: 878b1c2452074fa47abef4658b1e5861, type: 2}
-      min: 5
-      max: 10
+      min: 10
+      max: 20
     - mineralTileBase: {fileID: 11400000, guid: ea9b7d43c7c9b614d9bf3219f7aaa31f, type: 2}
-      min: 4
-      max: 10
+      min: 8
+      max: 20
     - mineralTileBase: {fileID: 11400000, guid: b1ac3bbc4bac55240aac949925ee9d74, type: 2}
-      min: 2
-      max: 6
+      min: 4
+      max: 12
     - mineralTileBase: {fileID: 11400000, guid: e4a30a82c0a3d114ca393a960efa9ff1, type: 2}
-      min: 1
-      max: 4
+      min: 3
+      max: 8
     - mineralTileBase: {fileID: 11400000, guid: 83ae20387d5455d4084a15a3873b0e93, type: 2}
-      min: 1
-      max: 4
+      min: 3
+      max: 8
     outline:
-      cornerTopLeft: {fileID: 0}
-      cornerTopRight: {fileID: 0}
-      cornerBottomLeft: {fileID: 0}
-      cornerBottomRight: {fileID: 0}
-      edgeTop: {fileID: 0}
-      edgeBottom: {fileID: 0}
-      edgeLeft: {fileID: 0}
-      edgeRight: {fileID: 0}
-      innerTopLeft: {fileID: 0}
-      innerTopRight: {fileID: 0}
-      innerBottomLeft: {fileID: 0}
-      innerBottomRight: {fileID: 0}
+      cornerTopLeft: {fileID: 11400000, guid: 0c18eeb1bcbde7e4e9ad43f24d5a5a1e, type: 2}
+      cornerTopRight: {fileID: 11400000, guid: ac16e5b730c98f347b1d7396b9fd9a43, type: 2}
+      cornerBottomLeft: {fileID: 11400000, guid: 9c7d18da4682f484eb4417ddf3acbe44, type: 2}
+      cornerBottomRight: {fileID: 11400000, guid: 26c9552e57a24144fbabe624b40bffc4, type: 2}
+      edgeTop: {fileID: 11400000, guid: 4879abf2f3811fc48b9c71f7e6e11b3c, type: 2}
+      edgeBottom: {fileID: 11400000, guid: a0ca533a76cd8034393510816622f3ec, type: 2}
+      edgeLeft: {fileID: 11400000, guid: 45c8ecdec234f014ab331f60161a1a85, type: 2}
+      edgeRight: {fileID: 11400000, guid: 9c7787e158798824e9d8e11b05e88724, type: 2}
+      innerTopLeft: {fileID: 11400000, guid: d08c6891886ad744088bec001d4638e2, type: 2}
+      innerTopRight: {fileID: 11400000, guid: 5bc506499270d8441b42dee47bd29dc8, type: 2}
+      innerBottomLeft: {fileID: 11400000, guid: d10870cb533bf09449b6e3ce9677e267, type: 2}
+      innerBottomRight: {fileID: 11400000, guid: 9c32792316cc1024d885d6c54ede0815, type: 2}
   - floorWidth: 25
     floorLength: 10
     soilTile: {fileID: 11400000, guid: 27d80463ac6470b428a611389a69d4c0, type: 2}
@@ -135,33 +135,33 @@ MonoBehaviour:
     backTile: {fileID: 11400000, guid: 910b8a610bd05d143b0b9f6e790d709b, type: 2}
     minerals:
     - mineralTileBase: {fileID: 11400000, guid: 1dfae6eab3f492b439e3ae3c2050f0e1, type: 2}
-      min: 7
-      max: 15
+      min: 14
+      max: 30
     - mineralTileBase: {fileID: 11400000, guid: 7fb0e3b328787344698dc1bca18ac182, type: 2}
-      min: 3
-      max: 8
+      min: 6
+      max: 16
     - mineralTileBase: {fileID: 11400000, guid: ee3defe1683fe094e9c1173c632b3a51, type: 2}
-      min: 2
-      max: 6
+      min: 4
+      max: 12
     - mineralTileBase: {fileID: 11400000, guid: 668c7427066e4bb44ae26fe9f67e6fef, type: 2}
-      min: 2
-      max: 6
+      min: 4
+      max: 12
     - mineralTileBase: {fileID: 11400000, guid: 9467e26959020a14882e3199b8942dfa, type: 2}
-      min: 0
-      max: 2
+      min: 2
+      max: 4
     outline:
-      cornerTopLeft: {fileID: 0}
-      cornerTopRight: {fileID: 0}
-      cornerBottomLeft: {fileID: 0}
-      cornerBottomRight: {fileID: 0}
-      edgeTop: {fileID: 0}
-      edgeBottom: {fileID: 0}
-      edgeLeft: {fileID: 0}
-      edgeRight: {fileID: 0}
-      innerTopLeft: {fileID: 0}
-      innerTopRight: {fileID: 0}
-      innerBottomLeft: {fileID: 0}
-      innerBottomRight: {fileID: 0}
+      cornerTopLeft: {fileID: 11400000, guid: 27f109466daef2d4e8a0fe22ad43069c, type: 2}
+      cornerTopRight: {fileID: 11400000, guid: 98eb6d401ec507647b31910396497f3c, type: 2}
+      cornerBottomLeft: {fileID: 11400000, guid: 716c63e8e34c17b47afbb537482d28d4, type: 2}
+      cornerBottomRight: {fileID: 11400000, guid: 0d7497a534b44e1448a8b359c5bacfde, type: 2}
+      edgeTop: {fileID: 11400000, guid: 37fa2deb655f4e84293527236bae435b, type: 2}
+      edgeBottom: {fileID: 11400000, guid: c61bc991ebdd53748bba01de8fa42552, type: 2}
+      edgeLeft: {fileID: 11400000, guid: 35772237e85197f4580fb8bed4a8bb66, type: 2}
+      edgeRight: {fileID: 11400000, guid: 93c46b111985e544d9f70a7cc2f32fce, type: 2}
+      innerTopLeft: {fileID: 11400000, guid: 66bc5bf6dacd1684ba1317fbe29be71f, type: 2}
+      innerTopRight: {fileID: 11400000, guid: bb9b328cf372aea4d9e39ef32e143744, type: 2}
+      innerBottomLeft: {fileID: 11400000, guid: 3413750aeedb4dc499e467fb16a2a4a5, type: 2}
+      innerBottomRight: {fileID: 11400000, guid: 7ffdb6170f54c834e80c0b5955a32bae, type: 2}
   - floorWidth: 25
     floorLength: 10
     soilTile: {fileID: 11400000, guid: 57e9999100d74ca429d424e921c8e3c7, type: 2}
@@ -173,33 +173,33 @@ MonoBehaviour:
     backTile: {fileID: 11400000, guid: 41c702214f1042644b7a6e2f5b5404f8, type: 2}
     minerals:
     - mineralTileBase: {fileID: 11400000, guid: 28a825a447c3d0a4e9df2c08598b46bb, type: 2}
-      min: 3
-      max: 10
+      min: 6
+      max: 20
     - mineralTileBase: {fileID: 11400000, guid: 0601db22e1ef45546ac403a5da2ef342, type: 2}
-      min: 3
-      max: 8
+      min: 6
+      max: 16
     - mineralTileBase: {fileID: 11400000, guid: 2cc766d2422d4db4eb9804d8be4e7185, type: 2}
-      min: 3
-      max: 7
+      min: 4
+      max: 14
     - mineralTileBase: {fileID: 11400000, guid: 58e40be755925bf4286431d1dbc98ad5, type: 2}
-      min: 2
-      max: 5
+      min: 4
+      max: 10
     - mineralTileBase: {fileID: 11400000, guid: 5dae4734997495b4eac78b29a9a90a51, type: 2}
-      min: 1
-      max: 2
+      min: 2
+      max: 4
     - mineralTileBase: {fileID: 11400000, guid: 15f26a83730035347b728b13993ad5b9, type: 2}
-      min: 0
-      max: 1
+      min: 1
+      max: 5
     outline:
-      cornerTopLeft: {fileID: 0}
-      cornerTopRight: {fileID: 0}
-      cornerBottomLeft: {fileID: 0}
-      cornerBottomRight: {fileID: 0}
-      edgeTop: {fileID: 0}
-      edgeBottom: {fileID: 0}
-      edgeLeft: {fileID: 0}
-      edgeRight: {fileID: 0}
-      innerTopLeft: {fileID: 0}
-      innerTopRight: {fileID: 0}
-      innerBottomLeft: {fileID: 0}
-      innerBottomRight: {fileID: 0}
+      cornerTopLeft: {fileID: 11400000, guid: 6d922262bf2278c489a3387762e35cdc, type: 2}
+      cornerTopRight: {fileID: 11400000, guid: b785fc14aac8b2c4fb3e62e057d9f441, type: 2}
+      cornerBottomLeft: {fileID: 11400000, guid: fa5a20e659f8b88438bedc86e91da23d, type: 2}
+      cornerBottomRight: {fileID: 11400000, guid: 412378471c617d241bfb2ed63a2fbbfa, type: 2}
+      edgeTop: {fileID: 11400000, guid: 0e28054cf225f6d458ab59cce6e063b6, type: 2}
+      edgeBottom: {fileID: 11400000, guid: 4bf4abff57495084ca84a20caeb5efd3, type: 2}
+      edgeLeft: {fileID: 11400000, guid: bd7fccfc370a12849bbde6dcea7d0a67, type: 2}
+      edgeRight: {fileID: 11400000, guid: 09587130c901d464ba2414922d0bf5cb, type: 2}
+      innerTopLeft: {fileID: 11400000, guid: 19420da531c55d346b4a1e3696b12caa, type: 2}
+      innerTopRight: {fileID: 11400000, guid: b354dd8f956efbd42a2cdbb12aa29f7b, type: 2}
+      innerBottomLeft: {fileID: 11400000, guid: dc77f3996b287a041bb99a44346446f0, type: 2}
+      innerBottomRight: {fileID: 11400000, guid: 76c38de4e6f05444f840e564376d4a80, type: 2}
