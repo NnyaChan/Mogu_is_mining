@@ -7,8 +7,8 @@
 - [x] 5층 랜덤 맵 생성 (Tilemap, 층별 광물 min~max)
 - [ ] 흙 바리에이션 (`FloorData.soilTiles`): 광물을 깔고 남은 칸을 흙 종류 수로 똑같이 나눠 섞어 깖. 코드 완료, 에셋 연결·플레이 테스트 대기 (비어 있으면 기존 `soilTile` 하나로 채움). `BlockCatalog` 타일 등록도 종류별 칸(`soilTiles`, `stoneTiles` …)으로 나눔 → 다시 연결 필요
 - [x] 블록 테두리 (`Map/BlockOutline`): 남은 블록(흙·광물) 덩어리 바깥에 두르는 테두리(블록과 맞닿은 빈 칸 쪽에 깖. 안쪽을 깎는 방식을 거쳐 바깥 방식으로 확정). 0.5칸 LineMap에 한 칸 = 사분면 4칸으로 깔고, 블록이 깨지면 주변 3x3만 다시 계산. 층별 타일은 `FloorData.outline`. 씬 연결·테스트 완료. 층별 타일은 1~2층만 연결 (→ 아래 "정리 필요")
-- [x] 플레이어 좌우 이동, 벽타기(Shift, 파낸 공간 안에서만)
-- [x] 벽타기 시작 점프 (Shift + 위로만 시작(임시), `Back_Jump` 제자리 클립 + 코드 이동(`FixedUpdate`), 높이 `climbJumpHeight`·곡선 `climbJumpCurve`, 점프 중 이동·채굴·E키·다이너마이트 불가. 플레이 테스트 완료)
+- [x] 플레이어 좌우 이동, 벽타기(스페이스바, 파낸 공간 안에서만)
+- [x] 벽타기 시작 점프 (스페이스바만 눌러 시작, `Back_Jump` 제자리 클립 + 코드 이동(`FixedUpdate`), 높이 `climbJumpHeight`·곡선 `climbJumpCurve`, 점프 중 이동·채굴·E키·다이너마이트 불가. 플레이 테스트 완료)
 - [x] 마우스 8방향 조준 + 포인터
 - [x] 누르고 있기 채굴, 곡괭이 단계별 채굴 시간표 (BlockCatalog)
 - [ ] 흙 채굴 시간을 층별 → 1층 기준값 전체 적용으로 변경 (`BlockCatalog.GetMiningTime`, 2026-12-10). 곡괭이 단계별 층 제한은 유지 (`soilTimes`의 -1 칸 = 그 층의 흙·광물 채굴 불가, 예전 시트 기준). 플레이 테스트 전

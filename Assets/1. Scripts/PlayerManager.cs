@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Tilemaps;
 
-//플레이어 이동 담당: 좌우 이동, 벽타기(Shift), 벽타기 시작 점프, 순간이동, 바닥·벽타기 가능 판정.
+//플레이어 이동 담당: 좌우 이동, 벽타기(스페이스바), 벽타기 시작 점프, 순간이동, 바닥·벽타기 가능 판정.
 //보이는 부분(모델 전환, 좌우 반전, 애니메이션)은 같은 오브젝트의 PlayerAnimation에 맡긴다.
 //일차 종료 연출(정산/암전) 중에는 입력을 받지 않는다.
 public class PlayerManager : MonoBehaviour
@@ -36,7 +36,7 @@ public class PlayerManager : MonoBehaviour
 
     PlayerAnimation anim; //같은 오브젝트의 애니메이션 담당 (없으면 이동만 한다)
     BuffManager buffs; //커피 효과 (없으면 배율 1)
-    InputAction climbAction; //벽타기 키(Shift). 방향키 입력 시점에 눌림 상태를 확인한다
+    InputAction climbAction; //벽타기 키(스페이스바). 방향키 입력 시점에 눌림 상태를 확인한다
 
     //벽타기 시작 점프 진행 상태
     float climbJumpDuration; //클립 길이(초)
@@ -171,7 +171,6 @@ public class PlayerManager : MonoBehaviour
         climbTime = 0.5f;
         if (IsThrowing || IsClimbJumping) return; //던지는 중·점프 중에는 입력만 기억하고 방향 전환·벽타기 시작은 하지 않는다 (끝나면 기억한 입력으로 바로 움직임)
         if (anim != null) anim.UpdateFacing(inputVec.x);
-        ClimbCheck(); //Shift를 먼저 누른 경우 방향키 입력 시점에 벽타기를 시작한다
     }
 
     //효과음 상태를 정하고, 이동 결과를 애니메이션에 넘긴다.
@@ -184,17 +183,15 @@ public class PlayerManager : MonoBehaviour
         if (anim != null) anim.SetMoveParams(walking, climbMove);
     }
 
-    //PlayerInput 이벤트: Player/Climbing (Move에서도 호출)
-    //Shift와 방향키가 함께 눌려 있으면 벽타기를 시작한다. 두 키를 누르는 순서는 상관없다.
-    //(임시) 벽타기 시작은 위 방향 입력(y > 0)일 때만 된다. 시작하면 위로 뛰어오르는 점프를 먼저 한다.
+    //PlayerInput 이벤트: Player/Climbing
+    //스페이스바를 누르면 방향키 없이 바로 벽타기를 시작한다. 시작하면 위로 뛰어오르는 점프를 먼저 한다.
     public void ClimbCheck()
     {
         if (InputLocked || IsThrowing || IsClimbJumping) return;
-        if (climbAction == null || climbAction.ReadValue<float>() <= 0f || inputVec == Vector2.zero) return;
+        if (climbAction == null || climbAction.ReadValue<float>() <= 0f) return; //뗄 때(canceled)는 무시
         if (backTilemap.WorldToCell(this.transform.position).y > generator.TopCellY) return; //지상(맵 최상단 위)에서는 벽타기를 시작할 수 없다
         if (!isClimb)
         {
-            if (inputVec.y <= 0f) return; //(임시) 위 방향으로만 벽타기 시작
             climbTime = 1f; //벽타기 시작 후 1초 동안은 바닥에 닿아도 벽타기가 끝나지 않는다 (점프가 있으면 점프가 끝난 뒤 다시 채운다)
             isClimb = true;
             if (anim != null) anim.SetClimbModel(true);
