@@ -6,9 +6,12 @@ using UnityEngine.UI;
 //BlackoutFader가 완전히 암전된 뒤 만들고(Fly), 화면 왼쪽 밖으로 나갈 때까지(IsDone) 기다린다.
 //Screen Space - Overlay Canvas는 모든 스프라이트보다 위에 그려지므로, 까마귀를 암전 이미지 위에 올리기 위해
 //만들 때 SpriteRenderer를 같은 스프라이트의 UI Image로 바꿔 암전 이미지의 자식으로 넣는다.
-//(Crow_Fly 애니메이션은 Transform 회전만 쓰므로 Image로 바꿔도 그대로 재생된다)
+//(프리팹 부품이 이미 UI Image면 그대로 쓴다. Crow_Fly 애니메이션은 Transform 회전만 쓰므로 Image로 바꿔도 그대로 재생된다)
 public class CrowFlyby : MonoBehaviour
 {
+    //이동 속도 (월드 유닛/초). 까마귀 그림이 약 3.5배 커져서 예전 8유닛/초로는 날갯짓에 비해 느려 보이므로 크기 비율만큼 올린 값
+    [SerializeField] float flySpeed = 28f;
+
     bool flying;
     float pixelsPerUnit; //월드 1유닛이 화면에서 몇 픽셀인지 (카메라 기준, 월드에서 보이던 크기 그대로 그리기 위함)
     float endX;
@@ -44,7 +47,7 @@ public class CrowFlyby : MonoBehaviour
     {
         if (!flying) return;
 
-        transform.position += Vector3.left * (8f * pixelsPerUnit * Time.unscaledDeltaTime); //이동 속도 8유닛/초. Fly 날갯짓에 맞춘 값
+        transform.position += Vector3.left * (flySpeed * pixelsPerUnit * Time.unscaledDeltaTime);
         if (transform.position.x <= endX)
         {
             flying = false;
@@ -93,6 +96,9 @@ public class CrowFlyby : MonoBehaviour
             }
         }
 
+        //프리팹에 처음부터 들어 있던 Image도 클릭을 막지 않게
+        foreach (Image image in GetComponentsInChildren<Image>(true)) image.raycastTarget = false;
+
         //Transform이 RectTransform으로 바뀌었으므로 애니메이션 대상을 다시 연결한다
         foreach (Animator animator in GetComponentsInChildren<Animator>(true))
         {
@@ -119,13 +125,29 @@ public class CrowFlyby : MonoBehaviour
         return rt;
     }
 
+    //SpriteRenderer 부품과 UI Image 부품(크기는 유닛 단위)을 모두 포함한 전체 범위.
+    //범위를 못 재면 화면 끝에서 반쯤 보인 채 나타나고 사라지며, 세로 가운데도 맞지 않는다.
     Bounds GetSpriteBounds()
     {
-        SpriteRenderer[] renderers = GetComponentsInChildren<SpriteRenderer>();
-        if (renderers.Length == 0) return new Bounds(Vector3.zero, Vector3.zero);
+        bool hasAny = false;
+        Bounds bounds = new Bounds(Vector3.zero, Vector3.zero);
 
-        Bounds bounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+        foreach (SpriteRenderer sr in GetComponentsInChildren<SpriteRenderer>())
+        {
+            if (!hasAny) { bounds = sr.bounds; hasAny = true; }
+            else bounds.Encapsulate(sr.bounds);
+        }
+
+        Vector3[] corners = new Vector3[4];
+        foreach (Image image in GetComponentsInChildren<Image>())
+        {
+            image.rectTransform.GetWorldCorners(corners);
+            foreach (Vector3 c in corners)
+            {
+                if (!hasAny) { bounds = new Bounds(c, Vector3.zero); hasAny = true; }
+                else bounds.Encapsulate(c);
+            }
+        }
         return bounds;
     }
 }
