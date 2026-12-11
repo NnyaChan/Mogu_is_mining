@@ -1,28 +1,28 @@
 fileFormatVersion: 2
-guid: 932996476adc0c24fac459d349305771
+guid: 0aaaecba4ce45ed4f816b07767514384
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -3047732178366738156
-    second: Tutorial_Asset 1_0
+      213: -2125704611748724546
+    second: Tutorial_Asset_0
   - first:
-      213: -2809415302543536029
-    second: Tutorial_Asset 1_1
+      213: -2242281045102531297
+    second: Tutorial_Asset_1
   - first:
-      213: 4317561680653416830
-    second: Tutorial_Asset 1_2
+      213: -4299573491828228289
+    second: Tutorial_Asset_2
   - first:
-      213: 2722631480116731684
-    second: Tutorial_Asset 1_3
+      213: 2631553092867644282
+    second: Tutorial_Asset_3
   - first:
-      213: -2009218007144180804
-    second: Tutorial_Asset 1_4
+      213: -9074671260651191181
+    second: Tutorial_Asset_4
   - first:
-      213: -886558731327303686
-    second: Tutorial_Asset 1_5
+      213: -8342890909027491026
+    second: Tutorial_Asset_5
   - first:
-      213: 1683749745939826940
-    second: Tutorial_Asset 1_6
+      213: -5816211803386291797
+    second: Tutorial_Asset_6
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -131,7 +131,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Tutorial_Asset 1_0
+      name: Tutorial_Asset_0
       rect:
         serializedVersion: 2
         x: 15
@@ -146,14 +146,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 4115ce93bb744b5d0800000000000000
-      internalID: -3047732178366738156
+      spriteID: eb0ce470beaff72e0800000000000000
+      internalID: -2125704611748724546
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset 1_1
+      name: Tutorial_Asset_1
       rect:
         serializedVersion: 2
         x: 99
@@ -168,14 +168,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3609851daa3f209d0800000000000000
-      internalID: -2809415302543536029
+      spriteID: f1d62140541d1e0e0800000000000000
+      internalID: -2242281045102531297
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset 1_2
+      name: Tutorial_Asset_2
       rect:
         serializedVersion: 2
         x: 18
@@ -190,14 +190,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: e797f2f197f0beb30800000000000000
-      internalID: 4317561680653416830
+      spriteID: f3f74e570b8d454c0800000000000000
+      internalID: -4299573491828228289
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset 1_3
+      name: Tutorial_Asset_3
       rect:
         serializedVersion: 2
         x: 99
@@ -212,14 +212,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 42f57a2f7eab8c520800000000000000
-      internalID: 2722631480116731684
+      spriteID: a7bd4fb6897258420800000000000000
+      internalID: 2631553092867644282
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset 1_4
+      name: Tutorial_Asset_4
       rect:
         serializedVersion: 2
         x: 180
@@ -234,14 +234,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: cb35ad72ed2dd14e0800000000000000
-      internalID: -2009218007144180804
+      spriteID: 374807f619a401280800000000000000
+      internalID: -9074671260651191181
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset 1_5
+      name: Tutorial_Asset_5
       rect:
         serializedVersion: 2
         x: 16
@@ -256,14 +256,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: aff07b2f78f42b3f0800000000000000
-      internalID: -886558731327303686
+      spriteID: e23a497bbe8183c80800000000000000
+      internalID: -8342890909027491026
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset 1_6
+      name: Tutorial_Asset_6
       rect:
         serializedVersion: 2
         x: 17
@@ -278,8 +278,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: cf8c5691971ed5710800000000000000
-      internalID: 1683749745939826940
+      spriteID: ba9d9b03e2aa84fa0800000000000000
+      internalID: -5816211803386291797
       vertices: []
       indices: 
       edges: []
@@ -298,13 +298,13 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Tutorial_Asset 1_0: -3047732178366738156
-      Tutorial_Asset 1_1: -2809415302543536029
-      Tutorial_Asset 1_2: 4317561680653416830
-      Tutorial_Asset 1_3: 2722631480116731684
-      Tutorial_Asset 1_4: -2009218007144180804
-      Tutorial_Asset 1_5: -886558731327303686
-      Tutorial_Asset 1_6: 1683749745939826940
+      Tutorial_Asset_0: -2125704611748724546
+      Tutorial_Asset_1: -2242281045102531297
+      Tutorial_Asset_2: -4299573491828228289
+      Tutorial_Asset_3: 2631553092867644282
+      Tutorial_Asset_4: -9074671260651191181
+      Tutorial_Asset_5: -8342890909027491026
+      Tutorial_Asset_6: -5816211803386291797
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
