@@ -1,34 +1,28 @@
 fileFormatVersion: 2
-guid: 9f0f3dc04dd67bd46826f46bf4446a41
+guid: 932996476adc0c24fac459d349305771
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2125704611748724546
-    second: Tutorial_Asset_0
+      213: -3047732178366738156
+    second: Tutorial_Asset 1_0
   - first:
-      213: -2242281045102531297
-    second: Tutorial_Asset_1
+      213: -2809415302543536029
+    second: Tutorial_Asset 1_1
   - first:
-      213: -4299573491828228289
-    second: Tutorial_Asset_2
+      213: 4317561680653416830
+    second: Tutorial_Asset 1_2
   - first:
-      213: 2631553092867644282
-    second: Tutorial_Asset_3
+      213: 2722631480116731684
+    second: Tutorial_Asset 1_3
   - first:
-      213: -9074671260651191181
-    second: Tutorial_Asset_4
+      213: -2009218007144180804
+    second: Tutorial_Asset 1_4
   - first:
-      213: -8342890909027491026
-    second: Tutorial_Asset_5
+      213: -886558731327303686
+    second: Tutorial_Asset 1_5
   - first:
-      213: -5816211803386291797
-    second: Tutorial_Asset_6
-  - first:
-      213: 5271651869300832926
-    second: Tutorial_Asset_7
-  - first:
-      213: -4378404346857611024
-    second: Tutorial_Asset_8
+      213: 1683749745939826940
+    second: Tutorial_Asset 1_6
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -120,11 +114,24 @@ TextureImporter:
     ignorePlatformSupport: 0
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
   spriteSheet:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Tutorial_Asset_E
+      name: Tutorial_Asset 1_0
       rect:
         serializedVersion: 2
         x: 15
@@ -132,21 +139,21 @@ TextureImporter:
         width: 77
         height: 78
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: eb0ce470beaff72e0800000000000000
-      internalID: -2125704611748724546
+      spriteID: 4115ce93bb744b5d0800000000000000
+      internalID: -3047732178366738156
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset_W
+      name: Tutorial_Asset 1_1
       rect:
         serializedVersion: 2
         x: 99
@@ -154,21 +161,21 @@ TextureImporter:
         width: 77
         height: 78
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f1d62140541d1e0e0800000000000000
-      internalID: -2242281045102531297
+      spriteID: 3609851daa3f209d0800000000000000
+      internalID: -2809415302543536029
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset_A
+      name: Tutorial_Asset 1_2
       rect:
         serializedVersion: 2
         x: 18
@@ -176,21 +183,21 @@ TextureImporter:
         width: 77
         height: 79
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f3f74e570b8d454c0800000000000000
-      internalID: -4299573491828228289
+      spriteID: e797f2f197f0beb30800000000000000
+      internalID: 4317561680653416830
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset_S
+      name: Tutorial_Asset 1_3
       rect:
         serializedVersion: 2
         x: 99
@@ -198,21 +205,21 @@ TextureImporter:
         width: 77
         height: 78
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: a7bd4fb6897258420800000000000000
-      internalID: 2631553092867644282
+      spriteID: 42f57a2f7eab8c520800000000000000
+      internalID: 2722631480116731684
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset_D
+      name: Tutorial_Asset 1_4
       rect:
         serializedVersion: 2
         x: 180
@@ -220,43 +227,43 @@ TextureImporter:
         width: 77
         height: 78
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 374807f619a401280800000000000000
-      internalID: -9074671260651191181
+      spriteID: cb35ad72ed2dd14e0800000000000000
+      internalID: -2009218007144180804
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset_Shift+W
+      name: Tutorial_Asset 1_5
       rect:
         serializedVersion: 2
         x: 16
         y: 124
-        width: 324
+        width: 191
         height: 83
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: e23a497bbe8183c80800000000000000
-      internalID: -8342890909027491026
+      spriteID: aff07b2f78f42b3f0800000000000000
+      internalID: -886558731327303686
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Tutorial_Asset_Arrow
+      name: Tutorial_Asset 1_6
       rect:
         serializedVersion: 2
         x: 17
@@ -264,15 +271,15 @@ TextureImporter:
         width: 212
         height: 110
       alignment: 0
-      pivot: {x: 0.5, y: 0.5}
+      pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0f0a68eb178cc33c0800000000000000
-      internalID: -4378404346857611024
+      spriteID: cf8c5691971ed5710800000000000000
+      internalID: 1683749745939826940
       vertices: []
       indices: 
       edges: []
@@ -281,7 +288,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 823f978ccfa147248aab8fdca41797c3
+    spriteID: 
     internalID: 0
     vertices: []
     indices: 
@@ -291,15 +298,13 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Tutorial_Asset_6: -5816211803386291797
-      Tutorial_Asset_7: 5271651869300832926
-      Tutorial_Asset_A: -4299573491828228289
-      Tutorial_Asset_Arrow: -4378404346857611024
-      Tutorial_Asset_D: -9074671260651191181
-      Tutorial_Asset_E: -2125704611748724546
-      Tutorial_Asset_S: 2631553092867644282
-      Tutorial_Asset_Shift+W: -8342890909027491026
-      Tutorial_Asset_W: -2242281045102531297
+      Tutorial_Asset 1_0: -3047732178366738156
+      Tutorial_Asset 1_1: -2809415302543536029
+      Tutorial_Asset 1_2: 4317561680653416830
+      Tutorial_Asset 1_3: 2722631480116731684
+      Tutorial_Asset 1_4: -2009218007144180804
+      Tutorial_Asset 1_5: -886558731327303686
+      Tutorial_Asset 1_6: 1683749745939826940
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
