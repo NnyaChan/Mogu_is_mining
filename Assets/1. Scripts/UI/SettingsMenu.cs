@@ -65,6 +65,7 @@ public class SettingsMenu : MonoBehaviour
         if (gm == null) return;
         if (gm.State != GameState.Playing) return; //정산·상점·암전 중에는 열지 않는다
         if (gm.IsPaused) return; //다른 창(시세 이벤트 창 등)이 게임을 멈춘 중에는 열지 않는다 (닫을 때 멈춤이 먼저 풀리는 것 방지)
+        if (MarketEventUI.ClosedThisFrame) return; //시세 이벤트 창을 닫은 ESC 입력으로 설정 창이 바로 열리지 않게
         if (SaveFailPopup.IsAnyOpen) return;
 
         //지금 크기를 슬라이더에 표시 (값 변경 이벤트는 보내지 않는다)
@@ -94,13 +95,13 @@ public class SettingsMenu : MonoBehaviour
         else GoToTitle();
     }
 
-    //저장하지 않고 시작 화면으로. ReturnToTitle이 일시정지를 풀고 마지막 저장 상태로 되돌린다
     //게임으로 돌아가기: 안내 창만 닫는다 (설정 창은 열린 채, 게임은 계속 멈춘 상태)
     void CloseTitleConfirm()
     {
         if (titleConfirmPanel != null) titleConfirmPanel.SetActive(false);
     }
 
+    //저장하지 않고 시작 화면으로. ReturnToTitle이 일시정지를 풀고 마지막 저장 상태로 되돌린다
     void GoToTitle()
     {
         GameManager gm = GameManager.Instance;

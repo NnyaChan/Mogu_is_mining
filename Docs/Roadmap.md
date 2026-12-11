@@ -68,7 +68,7 @@
    - 남은 것: 폭발 이펙트 프리팹 연결·테스트, 사용 불가 안내 문구
    - 다이너마이트 확정 사항 (2026-12-03): 던지기 애니메이션이 끝난 뒤 폭발, 던지기부터 폭발까지 플레이어 이동 불가, 폭발 중심 = 사용한 칸 → 2026-12-11 다이너마이트 이미지가 마지막으로 보인 위치로 변경
 5. [ ] **뉴스 (시세 변동 기능)**
-   - 완료 (2026-12-09, 코드): 광산 입구 옆 표지판 상호작용(`Interaction/EventSign`) → 시세 이벤트 창(`UI/MarketEventUI`: 이벤트 그림·하단 문구·닫기, 열려 있는 동안 일시정지, 이벤트 없는 날은 반응 없음), 이벤트 데이터 `MarketEventCatalog`(SO, 8종 초기값), 그날 이벤트 선택 `Economy/MarketEvents`(4일차 확정, 이후 1/4, 20일차까지 중복 없음, 최근 10일 최대 3개, 슬롯 시드로 고정), 발생 기록 저장(`PlayerData.marketEventHistory`), 정산 가격 반영
+   - 완료 (2026-12-09, 코드): 광산 입구 옆 표지판 상호작용(`Interaction/EventSign`) → 시세 이벤트 창(`UI/MarketEventUI`: 이벤트 그림·하단 문구·상승/하락 표시 이미지, E키/ESC로 닫기(2026-12-11), 이벤트 여부에 따라 표지판 타일 교체(2026-12-11), 열려 있는 동안 일시정지, 이벤트 없는 날은 반응 없음), 이벤트 데이터 `MarketEventCatalog`(SO, 8종 초기값), 그날 이벤트 선택 `Economy/MarketEvents`(4일차 확정, 이후 1/4, 20일차까지 중복 없음, 최근 10일 최대 3개, 슬롯 시드로 고정), 발생 기록 저장(`PlayerData.marketEventHistory`), 정산 가격 반영
    - 남은 것: Unity 에디터 작업 (→ 아래 "Unity 에디터에서 적용할 작업"의 B)
 6. [ ] **구매한 물건 획득 연출** (풍선 배송)
 7. [ ] **빌드 테스트 및 오류 수정**
@@ -96,7 +96,7 @@
 - [x] **`GameManager` 연결** (StartScene·MainScene 완료): `Market Event Catalog` 칸에 위 에셋 연결 (비어 있으면 이벤트가 발생하지 않음)
 - [ ] **표지판 판정 영역**: `Interactable` 아래에 자식 오브젝트 → Collider2D(**Is Trigger**) + 다른 상호작용 오브젝트와 같은 레이어 → **이 콜라이더 오브젝트에** `EventSign` 붙이기 (그림 오브젝트 `EventSing`에 붙이면 E키가 인식되지 않음)
 - [ ] **시세 이벤트 창 배치** (MainScene Canvas): 패널(평소엔 꺼 둠) 안에 뒷 배경, 이벤트 그림 Image, 하단 문구 TMP, 닫기 Button
-- [ ] **`MarketEventUI` 연결**: Canvas 아래 켜져 있는 오브젝트에 붙이고 `panel` / `eventImage` / `captionText` / `closeButton` 연결
+- [ ] **`MarketEventUI` 연결**: Canvas 아래 켜져 있는 오브젝트에 붙이고 `panel` / `eventImage` / `captionText` / `priceUpObject` / `priceDownObject` 연결, PlayerInput 이벤트 `Player/Interact`·`Player/Pause`에 `MarketEventUI.OnCloseInput` 추가
 - [ ] **플레이 테스트**:
   - DebugMode로 일차를 3으로 두고 하루를 끝내면 4일차에 이벤트 확정 (Console `[시세] 4일차 이벤트: ...`)
   - 표지판에서 E → 창이 뜨고 캐릭터·시간이 멈춤, ESC로 설정 창이 열리지 않음, 닫기 → 다시 움직임
