@@ -102,11 +102,11 @@ MonoBehaviour:
     displayName: "\uC5D0\uB108\uC9C0 \uC74C\uB8CC"
     icon: {fileID: 8891445695762867093, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
     price: 30
-    description: "\uB450\uB354\uC9C0! \uAD11\uC11D \uB54C\uB9B0\uB2E4!(\uB545\uCE90\uB294
+    description: "\uB450\uB354\uC9C0! \uAD11\uC11D \uB54C\uB9B0\uB2E4!\n(\uB545\uCE90\uB294
       \uC18D\uB3C4 20% \uC99D\uAC00)"
   - id: coffee
     displayName: "\uCEE4\uD53C"
     icon: {fileID: -280828581423697849, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
     price: 20
-    description: "\uB450\uB354\uC9C0! \uBCBD\uC744 \uB2EC\uB9B0\uB2E4!(\uBCBD\uD0C0\uB294
+    description: "\uB450\uB354\uC9C0! \uBCBD\uC744 \uB2EC\uB9B0\uB2E4!\n(\uBCBD\uD0C0\uB294
       \uC18D\uB3C4 20% \uC99D\uAC00)"
