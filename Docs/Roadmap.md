@@ -15,7 +15,7 @@
 - [x] 채굴 균열 애니메이션
 - [ ] 블록 파괴 파티클 (`Effect` 프리팹, 코드 완료 · 씬 연결/테스트 필요). 층별 기본 흙 스프라이트로 그림 교체 (2026-12-11, 코드 완료 · 플레이 테스트 전)
 - [x] 깊이/구역 판정 (광산 진입, 상단 4칸 귀환 구역)
-- [x] 정산 화면 흐름 (`SettlementUI`): "정산 중" 문구(`settlingObject`)를 2초(`settlingSeconds`) 보여 준 뒤 끄고, 오늘 획득 금액이 있으면 정산 화면(`resultScreen`), 없으면 빈 화면(`emptyScreen`)을 켠다. 넘어가기를 누르면 켰던 오브젝트(문구·화면·버튼)를 끄고 다음으로. 패널은 남겨 두어 암전·까마귀가 그 위로 지나가고, 씬 재로드로 사라진다. 넘어가기 버튼은 평소 꺼 두고 화면이 켜질 때 함께 켠다. 정산 화면의 "저장 중"과 `emptyMessage`는 삭제. MainScene 연결 완료
+- [x] 정산 화면 흐름 (`SettlementUI`): "정산 중" 문구(`settlingObject`)를 2초(`settlingSeconds`) 보여 준 뒤 끄고, 오늘 획득 금액이 있으면 정산 화면(`resultScreen`), 없으면 빈 화면(`emptyScreen`)을 켠다. 넘어가기를 누르면 켰던 오브젝트(문구·화면·버튼)를 끄고 다음으로. 패널은 씬 재로드로 사라진다. (2026-12-11부터 암전·까마귀가 정산보다 먼저 재생되고, 검은 화면이 정산·상점 뒤에 남는다) 넘어가기 버튼은 평소 꺼 두고 화면이 켜질 때 함께 켠다. 정산 화면의 "저장 중"과 `emptyMessage`는 삭제. MainScene 연결 완료
 - [ ] 사운드 (`AudioManager`, 싱글톤 + DontDestroyOnLoad): 기본 BGM(일차가 바뀌어도 끊기지 않음), 걷기·벽타기(움직이는 동안 반복, `PlayerManager.IsWalking`/`IsClimbMoving`), 광석 깨기(`MiningController.OnBlockBroken`, 다이너마이트로 부서진 블록은 제외), 다이너마이트 폭발(`DynamiteThrower.OnExploded`, 단계별 크기 `explosionVolumes`), 버튼 클릭(씬의 모든 Button + 상점 칸은 `RegisterButtons`), 까마귀 울음(`BlackoutFader.OnCrowSpawned`). 소리·크기는 인스펙터에서 교체. 코드 완료 · `AudioManager` 프리팹 StartScene·MainScene 배치 완료. **미완성: 소리 파일 미연결** (프리팹 인스펙터에 클립을 넣은 뒤 테스트 필요)
 - [x] 카메라 경계 교체 (`CameraBoundsSwitcher`: `ZoneDetector.OnInMineChanged`를 받아 `CinemachineConfiner2D`의 경계를 지상용/광산용 콜라이더로 바꿈. 지상에서는 지상만, 광산 안에서는 광산만 보임. MainScene에 지상/광산 경계 콜라이더 제작·연결 완료)
 - [x] 랜턴 (동굴로 광산에 입장한 뒤 10초/칸 감소) + UI
@@ -34,9 +34,9 @@
 - [x] 디버그 모드 (`1. Scripts/DebugMode.cs`): 체크박스를 켜면 플레이 중 인스펙터에서 곡괭이/클로 단계, 소지금, 일차, 랜턴 남은 시간·정지를 실시간 조정. `MiningController`의 곡괭이 슬라이더는 제거 (곡괭이 단계는 `PlayerData.pickaxeLevel`만 기준). 디버그 모드를 켠 실행에서는 저장이 `save_debug.json`으로만 가서 지금 슬롯의 세이브 파일이 보호된다 (→ `09_Save_Data_Test.md`). 시작 화면 없이 `MainScene`을 바로 실행하면 디버그 모드가 자동으로 켜진다 (가장 최근 슬롯 데이터를 읽기만 함, 슬롯 파일 생성 없음)
 - [x] 상호작용 (`1. Scripts/Interaction/`): E키로 주변 오브젝트 실행. 지상 동굴 ↔ 광산 안 동굴 이동(`CaveEntrance`), 침대 → 일차 종료(`Bed`, 새 하루는 `Bed.wakeUpPoint` 기상 위치에서 시작). 타일맵은 그림만 맡고, 판정은 `Interactable` 레이어의 트리거 영역이 맡는다. 범위 안에 들어가면 그 대상의 E키 안내(`Interactable.prompt`, 비우면 안내 없음)를 켜고 벗어나면 끈다(`PlayerInteractor.Update`, 대상이 바뀔 때만 SetActive. 입력이 멈춘 동안·이벤트 없는 날의 표지판(`CanInteract`)은 안내 없음)
 - [x] 조난 처리: 지하(`Zone.Underground`)에서 일차가 끝나면 오늘 광물을 종류별로 절반만 남기고(내림, 3개 → 1개, `Settlement.ApplyRescuePenalty`), 정산에서 구출비용을 뺀다(일차가 끝난 순간의 층 기준 1~5층 5/15/30/50/75G, `GameManager.rescueCostByFloor`, 인스펙터에서 수정). 소지금은 마이너스 가능(한도 없음). 정산 화면에는 구출비용 표시 없음 (문구가 획득 골드 `{0}G`만 표시)
-- [x] 일차 종료 저장 흐름: 정산 → 넘어가기(정산 화면 닫힘) → 상점 → 넘어가기 → 상점 화면에 "저장 중"(`ShopUI.savingText`, 최소 0.5초) → 저장 → 상점 닫기 → 암전. 저장에 실패하면 저장 실패 팝업(`UI/SaveFailPopup`: 뒷 배경 + 안내 TMP + 다시 시도 버튼)을 띄우고 성공할 때까지 다시 시도 (돌아가기 버튼 없음). 팝업이 씬에 없으면 에러 로그만 남기고 진행. 팝업이 떠 있는 동안 `IdleReturnToTitle` 방치 타이머는 멈춘다 (`SaveFailPopup.IsAnyOpen`). StartScene의 새로하기도 슬롯 생성(`SaveSystem.CreateSlot`, 실패 시 null)에 실패하면 같은 팝업으로 다시 시도하고, 팝업이 없으면 게임을 시작하지 않는다 (`TitleMenu`)
-- [x] 암전 애니메이션: `BlackoutFader.animator`의 기본 상태(Entry에 연결된 상태, 이름 무관)를 0초부터 한 바퀴 끝까지 재생한 뒤 까마귀 → 씬 재로드. 새 일차 시작 시 밝아지는 연출은 없음(바로 밝은 화면). Animator가 없으면 암전 없이 넘어간다 (투명도 페이드 코드와 `GameManager.blackoutSeconds`는 삭제)
-- [x] 암전 까마귀 연출 (`UI/CrowFlyby`, `BlackoutFader.crowPrefab`): 완전히 암전된 뒤 까마귀(`Crow` 프리팹, `Crow_Fly` 루프)가 화면 세로 가운데를 오른쪽 밖 → 왼쪽 밖으로 지나가고, 다 지나가면 씬 재로드. 오늘 획득액이 0인 날은 까마귀 없이 암전 후 바로 재로드(`FadeOut(withCrow)`). Overlay 암전 위에 그리기 위해 실행 시 SpriteRenderer를 UI Image로 바꿔 암전 이미지의 자식으로 넣는다 (이동은 `Update`에서 직접 계산 → 아래 "수정 필요" 참고)
+- [x] 일차 종료 저장 흐름: 정산 → 넘어가기(정산 화면 닫힘) → 상점 → 넘어가기 → 상점 화면에 "저장 중"(`ShopUI.savingText`, 최소 0.5초) → 저장 → 상점 닫기 → 씬 재로드. (암전은 2026-12-11부터 일차 종료 직후, 정산 전) 저장에 실패하면 저장 실패 팝업(`UI/SaveFailPopup`: 뒷 배경 + 안내 TMP + 다시 시도 버튼)을 띄우고 성공할 때까지 다시 시도 (돌아가기 버튼 없음). 팝업이 씬에 없으면 에러 로그만 남기고 진행. 팝업이 떠 있는 동안 `IdleReturnToTitle` 방치 타이머는 멈춘다 (`SaveFailPopup.IsAnyOpen`). StartScene의 새로하기도 슬롯 생성(`SaveSystem.CreateSlot`, 실패 시 null)에 실패하면 같은 팝업으로 다시 시도하고, 팝업이 없으면 게임을 시작하지 않는다 (`TitleMenu`)
+- [x] 암전 애니메이션: `BlackoutFader.animator`의 기본 상태(Entry에 연결된 상태, 이름 무관)를 0초부터 한 바퀴 끝까지 재생한 뒤 까마귀 → 정산 → 상점 → 저장 → 씬 재로드. 새 일차 시작 시 밝아지는 연출은 없음(바로 밝은 화면). Animator가 없으면 암전 없이 넘어간다 (투명도 페이드 코드와 `GameManager.blackoutSeconds`는 삭제)
+- [x] 암전 까마귀 연출 (`UI/CrowFlyby`, `BlackoutFader.crowPrefab`): 완전히 암전된 뒤 까마귀(`Crow` 프리팹, `Crow_Fly` 루프)가 화면 세로 가운데를 오른쪽 밖 → 왼쪽 밖으로 지나가고, 꼬리(`Crow_Trail`, 애니메이션으로 켜고 끔)와 회전까지 포함해 화면을 완전히 벗어나면 정산으로 넘어간다. 오늘 획득액이 0인 날은 까마귀 없이 암전 후 바로 정산(`FadeOut(withCrow)`). Overlay 암전 위에 그리기 위해 실행 시 SpriteRenderer를 UI Image로 바꿔 암전 이미지의 자식으로 넣는다 (이동은 `Update`에서 직접 계산 → 아래 "수정 필요" 참고)
 
 - [ ] 설정 창 (`UI/SettingsMenu`): ESC(임시 키, PlayerInput `Player/Pause`)로 열고 닫음. 열려 있는 동안 일시정지(`GameManager.SetPaused` → `Time.timeScale = 0` + `IsPlaying` false). 배경음/효과음 크기 슬라이더(`AudioManager.BgmVolume`/`SfxVolume`, 항목별 크기에 곱함, PlayerPrefs 저장), 계속하기, 메인화면으로 → 저장 안 됨 안내 창(메인화면으로 = `GameManager.ReturnToTitle` / 게임으로 돌아가기). 일시정지 중 누른 클릭은 채굴로 이어지지 않음(`TileBreaker`). 코드 완료, **입력 액션 추가·씬 배치·플레이 테스트 전**. 설정 창 아트·정식 키는 미정
 - [ ] 1일차 튜토리얼 (`UI/TutorialManager`): 단계(이동 → 땅 파기 → 벽타기 → 아이템 → 랜턴 → 침대 → 끝)마다 안내 오브젝트를 켜고 끄고 가이드창 문구를 바꾼다 (→ `07_UI.md`). 진행 조건: 광산 입장(`ZoneDetector.OnInMineChanged`), `ZoneDetector.Depth >= digDepth(3)`, 벽타기 성공(`PlayerManager.IsClimbing && !IsClimbJumping`), 인벤토리 위 좌클릭(`InventoryUI.IsPointerOver`), 좌클릭(PlayerInput `Player/Mine` → `OnClick`). 클릭으로 넘어가는 단계(아이템·랜턴·침대)에서는 곡괭이 채굴 불가(`TutorialManager.BlocksMining` → `TileBreaker`, 단계를 넘긴 클릭의 프레임도 막음). 클릭 유도 오브젝트는 땅 파기용/아이템용 두 개를 따로 배치. 문구는 인스펙터에서 수정. 가이드창은 아이템 단계에서 `guideItemAnchor`, 침대 단계에서 `guideCenterAnchor` 위치로 옮기며, 랜턴 단계에서 원래 위치(시작 때 기억)로 돌아온다. 코드 완료, **씬 배치·PlayerInput 이벤트 연결·플레이 테스트 전**
@@ -49,7 +49,7 @@
 > 완료된 항목(캐릭터 애니메이션, 세이브, 획득 광물 저장, 광물 정산, 조난 처리)은 위 "구현 완료"로 옮기고, 남은 항목의 번호를 1번부터 다시 매겼다. README의 개발 예정 표와 번호가 같다.
 
 1. [ ] **일차 기능** (진행 중)
-   - 완료: 랜턴 소진/침대 → (조난 패널티) → 정산 → 저장 중 표시 + 자동저장(실패 시 다시 시도 팝업) → 암전 + 까마귀 → 씬 재로드 (위 "구현 완료" 참고)
+   - 완료: 랜턴 소진/침대 → (조난 패널티) → 암전 + 까마귀 → 정산 → 상점 → 저장 중 표시 + 자동저장(실패 시 다시 시도 팝업) → 씬 재로드 (위 "구현 완료" 참고)
    - 남은 것: 지상 귀환 → 까마귀 회수 → 귀가/취침 연출과 지상 맵 (아래 "순서 목록에 없는 것" 참고)
 2. [ ] **인벤토리 기능** (진행 중)
    - 완료: 채굴 화면에 항상 보이는 소모 아이템 칸(`InventoryUI` + `InventorySlotUI`. 다이너마이트 칸은 토글로 Lv1~3 패널을 펼치고 합산 개수 표시, 사용·광산 퇴장 시 패널 닫힘), 칸 클릭 → `Inventory.TryUse`(하루 진행 중 + 광산 안 + 보유량 확인 후 1개 소모), 칸은 씬에 고정 배치, 칸 위 클릭은 채굴로 이어지지 않음(`TileBreaker`), DebugMode에서 아이템 개수 조정
@@ -79,7 +79,7 @@
 - [ ] **상점 칸 프리팹**: 루트에 `ShopSlotUI`, 자식으로 아이콘 Image / 이름 TMP / 가격 TMP / 설명 TMP(선택) / 구매 Button → 인스펙터 연결
 - [ ] **상점 화면 배치** (MainScene Canvas): 패널(평소엔 꺼 둠) 안에 보유 골드 TMP, Scroll View(Content에 Vertical Layout Group + Content Size Fitter 권장), 넘어가기 버튼, "저장 중" 텍스트(선택, 꺼 둠)
 - [ ] **`ShopUI` 연결**: 켜져 있는 오브젝트에 `ShopUI`를 붙이고 `panel` / `moneyText` / `slotPrefab` / `content` / `nextButton` 연결 (`scrollRect`, `savingText`는 선택). 필수 4개(`panel`·`nextButton`·`slotPrefab`·`content`) 중 하나라도 비면 상점을 건너뛴다
-- [ ] **플레이 테스트** (DebugMode로 소지금 올려서): 정산 → 상점 전환, 구매 시 골드 차감, 곡괭이·클로는 다음 단계 한 줄만 보임, 돈 부족 시 구매 버튼 꺼짐, 넘어가기 → "저장 중" → 암전, 다음 날 아이템·곡괭이/클로 단계 지급과 인벤토리 칸 갱신
+- [ ] **플레이 테스트** (DebugMode로 소지금 올려서): 정산 → 상점 전환, 구매 시 골드 차감, 곡괭이·클로는 다음 단계 한 줄만 보임, 돈 부족 시 구매 버튼 꺼짐, 넘어가기 → "저장 중" → 씬 재로드, 다음 날 아이템·곡괭이/클로 단계 지급과 인벤토리 칸 갱신
 
 #### B. 시세 이벤트 (5번)
 

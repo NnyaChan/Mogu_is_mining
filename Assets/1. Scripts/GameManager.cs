@@ -110,8 +110,15 @@ public class GameManager : MonoBehaviour
         bool stranded = zoneAtEnd != Zone.Surface;
         if (stranded) Settlement.ApplyRescuePenalty(Data);
 
-        //정산 (밤 흐름: 정산 → 저장 → 잠자기). 정산 화면이 씬에 없으면 화면 없이 바로 처리한다.
+        //정산 금액 계산 (밤 흐름: 암전 → 정산 → 상점 → 저장 → 재로드). 획득액으로 까마귀 여부를 정하므로 암전보다 먼저 계산만 한다.
         SettlementReport report = Settlement.Calculate(Data, blockCatalog, stranded ? GetRescueCost() : 0, TodayMarketEvent); //오늘 시세 이벤트 광물은 이벤트 가격
+
+        //암전 연출 (애니메이션 + 까마귀). 침대에 눕거나 랜턴이 꺼진 직후 바로 재생한다. 오늘 획득액이 0이면 까마귀 없이 암전만 한다.
+        //암전 화면은 씬 재로드 때까지 켜진 채로 남아, 정산·상점 화면의 배경이 된다. 씬에 BlackoutFader가 없으면 건너뛴다.
+        BlackoutFader fader = FindAnyObjectByType<BlackoutFader>();
+        if (fader != null) yield return fader.FadeOut(report.Total > 0);
+
+        //정산 화면. 씬에 없으면 화면 없이 바로 처리한다.
         SettlementUI settlementUI = FindAnyObjectByType<SettlementUI>(FindObjectsInactive.Include);
         if (settlementUI != null) yield return settlementUI.Show(report, Data.money);
         Settlement.Apply(Data, report);
@@ -132,11 +139,6 @@ public class GameManager : MonoBehaviour
         Data.day++;
         yield return SaveRoutine(lastScreen);
         if (shopUI != null) shopUI.Hide();
-
-        //암전 연출 (애니메이션 + 까마귀). 오늘 획득액이 0이면 까마귀 없이 암전만 한다.
-        //씬에 BlackoutFader가 없으면 바로 재로드한다.
-        BlackoutFader fader = FindAnyObjectByType<BlackoutFader>();
-        if (fader != null) yield return fader.FadeOut(report.Total > 0);
 
         ReloadScene();
     }

@@ -395,7 +395,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 71834369}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -1.23317, y: 3.04315, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -403,7 +403,7 @@ Transform:
   - {fileID: 641704331}
   - {fileID: 1160408807}
   - {fileID: 1734913292}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1071508629}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &96646638
 GameObject:
@@ -3813,8 +3813,8 @@ MonoBehaviour:
     - serializedVersion: 3
       time: 0
       value: 0
-      inSlope: 0
-      outSlope: 0
+      inSlope: 2
+      outSlope: 2
       tangentMode: 0
       weightedMode: 0
       inWeight: 0
@@ -6785,7 +6785,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 71834370}
   m_Father: {fileID: 151625281}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1071508630
@@ -9025,9 +9026,9 @@ RectTransform:
   - {fileID: 6132812852451952974}
   - {fileID: 7814077625886615195}
   - {fileID: 7246581268564956935}
+  - {fileID: 1550242380}
   - {fileID: 6888832637045007673}
   - {fileID: 67209478}
-  - {fileID: 1550242380}
   - {fileID: 1946262276}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -10197,7 +10198,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b565ef489e5eb574a9428668293def2b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DynamiteThrower
-  explosionEffectPrefab: {fileID: 5607695274271419660, guid: 4b1b644e37899e74ebfe4bc8055c3348, type: 3}
+  explosionEffectPrefab: {fileID: 6559100726350755443, guid: 4b1b644e37899e74ebfe4bc8055c3348, type: 3}
   effectBaseDiameter: 1
 --- !u!1 &1626637671
 GameObject:
@@ -10484,7 +10485,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BlackoutFader
   fadeGroup: {fileID: 1550242377}
   animator: {fileID: 1550242381}
-  crowPrefab: {fileID: 113129534729713126, guid: d59323d264bc6b14792fb036481b606e, type: 3}
+  crowPrefab: {fileID: 4107765888179186102, guid: d59323d264bc6b14792fb036481b606e, type: 3}
 --- !u!114 &1764221613
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -50840,7 +50841,6 @@ SceneRoots:
   - {fileID: 210946841}
   - {fileID: 5254516666914336322}
   - {fileID: 1523864962}
-  - {fileID: 71834370}
   - {fileID: 151625281}
   - {fileID: 7691069}
   - {fileID: 119352642814983976}
