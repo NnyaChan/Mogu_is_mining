@@ -33,7 +33,9 @@ public class GameManager : MonoBehaviour
     [SerializeField] ItemCatalog itemCatalog;     //아이템 효과 수치 (ItemCatalog 에셋). 다른 스크립트는 ItemCatalog 프로퍼티로 읽는다
     [SerializeField] MarketEventCatalog marketEventCatalog; //시세 이벤트 목록 + 발생 규칙 (MarketEventCatalog 에셋)
     [SerializeField] string titleSceneName = "StartScene"; //시작 화면 씬 이름 (ReturnToTitle)
-    [SerializeField] int rescueCost = 100;        //조난(지하에서 일차 종료) 시 구출비용(G). 소지금이 모자라면 마이너스가 된다
+    //조난(지하에서 일차 종료) 시 구출비용(G). 순서 = 1층~5층, 일차가 끝난 순간 서 있던 층 기준.
+    //층 수보다 짧으면 마지막 값을 쓴다. 소지금이 모자라면 마이너스가 된다
+    [SerializeField] int[] rescueCostByFloor = { 5, 15, 30, 50, 75 };
 
     private void Awake()
     {
@@ -77,6 +79,28 @@ public class GameManager : MonoBehaviour
         StartCoroutine(EndDayRoutine(zoneAtEnd));
     }
 
+    //일차가 끝난 순간 플레이어가 있는 층의 구출비용. 층을 알 수 없으면 1층 값을 쓴다.
+    int GetRescueCost()
+    {
+        if (rescueCostByFloor == null || rescueCostByFloor.Length == 0)
+        {
+            Debug.LogWarning("[조난] rescueCostByFloor가 비어 있어 구출비용을 0G로 처리합니다.");
+            return 0;
+        }
+
+        int floorIndex = 0;
+        ZoneDetector zone = FindAnyObjectByType<ZoneDetector>();
+        TileBreaker tileBreaker = FindAnyObjectByType<TileBreaker>();
+        if (zone != null && tileBreaker != null && tileBreaker.Floor != null)
+            floorIndex = tileBreaker.Floor.GetFloorIndex(zone.Depth);
+        else
+            Debug.LogWarning("[조난] ZoneDetector 또는 TileBreaker(Floor)를 찾지 못해 1층 구출비용을 적용합니다.");
+
+        int cost = rescueCostByFloor[Mathf.Min(floorIndex, rescueCostByFloor.Length - 1)];
+        Debug.Log($"[조난] {floorIndex + 1}층 (깊이 {(zone != null ? zone.Depth : -1)}) 구출비용 {cost}G");
+        return cost;
+    }
+
     IEnumerator EndDayRoutine(Zone zoneAtEnd)
     {
         string result = (zoneAtEnd == Zone.Surface) ? "지상(귀환 성공)" : "지하(조난)";
@@ -87,7 +111,7 @@ public class GameManager : MonoBehaviour
         if (stranded) Settlement.ApplyRescuePenalty(Data);
 
         //정산 (밤 흐름: 정산 → 저장 → 잠자기). 정산 화면이 씬에 없으면 화면 없이 바로 처리한다.
-        SettlementReport report = Settlement.Calculate(Data, blockCatalog, stranded ? rescueCost : 0, TodayMarketEvent); //오늘 시세 이벤트 광물은 이벤트 가격
+        SettlementReport report = Settlement.Calculate(Data, blockCatalog, stranded ? GetRescueCost() : 0, TodayMarketEvent); //오늘 시세 이벤트 광물은 이벤트 가격
         SettlementUI settlementUI = FindAnyObjectByType<SettlementUI>(FindObjectsInactive.Include);
         if (settlementUI != null) yield return settlementUI.Show(report, Data.money);
         Settlement.Apply(Data, report);

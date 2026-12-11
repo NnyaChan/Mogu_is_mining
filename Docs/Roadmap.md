@@ -32,7 +32,7 @@
 
 - [x] 디버그 모드 (`1. Scripts/DebugMode.cs`): 체크박스를 켜면 플레이 중 인스펙터에서 곡괭이/클로 단계, 소지금, 일차, 랜턴 남은 시간·정지를 실시간 조정. `MiningController`의 곡괭이 슬라이더는 제거 (곡괭이 단계는 `PlayerData.pickaxeLevel`만 기준). 디버그 모드를 켠 실행에서는 저장이 `save_debug.json`으로만 가서 지금 슬롯의 세이브 파일이 보호된다 (→ `09_Save_Data_Test.md`). 시작 화면 없이 `MainScene`을 바로 실행하면 디버그 모드가 자동으로 켜진다 (가장 최근 슬롯 데이터를 읽기만 함, 슬롯 파일 생성 없음)
 - [x] 상호작용 (`1. Scripts/Interaction/`): E키로 주변 오브젝트 실행. 지상 동굴 ↔ 광산 안 동굴 이동(`CaveEntrance`), 침대 → 일차 종료(`Bed`, 새 하루는 `Bed.wakeUpPoint` 기상 위치에서 시작). 타일맵은 그림만 맡고, 판정은 `Interactable` 레이어의 트리거 영역이 맡는다
-- [x] 조난 처리: 지하(`Zone.Underground`)에서 일차가 끝나면 오늘 광물을 종류별로 절반만 남기고(내림, 3개 → 1개, `Settlement.ApplyRescuePenalty`), 정산에서 구출비용(`GameManager.rescueCost`, 인스펙터에서 수정. 금액은 임시 100G)을 뺀다. 소지금은 마이너스 가능(한도 없음). 정산 화면 합계에 "구출비용 -XG" 줄 표시
+- [x] 조난 처리: 지하(`Zone.Underground`)에서 일차가 끝나면 오늘 광물을 종류별로 절반만 남기고(내림, 3개 → 1개, `Settlement.ApplyRescuePenalty`), 정산에서 구출비용을 뺀다(일차가 끝난 순간의 층 기준 1~5층 5/15/30/50/75G, `GameManager.rescueCostByFloor`, 인스펙터에서 수정). 소지금은 마이너스 가능(한도 없음). 정산 화면에는 구출비용 표시 없음 (문구가 획득 골드 `{0}G`만 표시)
 - [x] 일차 종료 저장 흐름: 정산 → 넘어가기(정산 화면 닫힘) → 상점 → 넘어가기 → 상점 화면에 "저장 중"(`ShopUI.savingText`, 최소 0.5초) → 저장 → 상점 닫기 → 암전. 저장에 실패하면 저장 실패 팝업(`UI/SaveFailPopup`: 뒷 배경 + 안내 TMP + 다시 시도 버튼)을 띄우고 성공할 때까지 다시 시도 (돌아가기 버튼 없음). 팝업이 씬에 없으면 에러 로그만 남기고 진행. 팝업이 떠 있는 동안 `IdleReturnToTitle` 방치 타이머는 멈춘다 (`SaveFailPopup.IsAnyOpen`). StartScene의 새로하기도 슬롯 생성(`SaveSystem.CreateSlot`, 실패 시 null)에 실패하면 같은 팝업으로 다시 시도하고, 팝업이 없으면 게임을 시작하지 않는다 (`TitleMenu`)
 - [x] 암전 애니메이션: `BlackoutFader.animator`의 기본 상태(Entry에 연결된 상태, 이름 무관)를 0초부터 한 바퀴 끝까지 재생한 뒤 까마귀 → 씬 재로드. 새 일차 시작 시 밝아지는 연출은 없음(바로 밝은 화면). Animator가 없으면 암전 없이 넘어간다 (투명도 페이드 코드와 `GameManager.blackoutSeconds`는 삭제)
 - [x] 암전 까마귀 연출 (`UI/CrowFlyby`, `BlackoutFader.crowPrefab`): 완전히 암전된 뒤 까마귀(`Crow` 프리팹, `Crow_Fly` 루프)가 화면 세로 가운데를 오른쪽 밖 → 왼쪽 밖으로 지나가고, 다 지나가면 씬 재로드. 오늘 획득액이 0인 날은 까마귀 없이 암전 후 바로 재로드(`FadeOut(withCrow)`). Overlay 암전 위에 그리기 위해 실행 시 SpriteRenderer를 UI Image로 바꿔 암전 이미지의 자식으로 넣는다 (이동은 `Update`에서 직접 계산 → 아래 "수정 필요" 참고)
@@ -110,7 +110,6 @@
 
 구현 전 사용자에게 확인할 것.
 
-- 구출 비용 금액 (지금은 `GameManager.rescueCost` 임시 100G 고정. 마이너스 계좌는 한도 없음으로 확정)
 - Lv3 곡괭이의 흑요석 채굴 가능 여부 (시트 빈칸, 코드 0.9초)
 - Lv3~Lv5 곡괭이 이름 (지금은 `ItemCatalog.shopItems`에 임시 이름 "곡괭이 Lv3" 등. 정해지면 인스펙터에서 수정)
 - 특수 광물, 도전과제 내용
