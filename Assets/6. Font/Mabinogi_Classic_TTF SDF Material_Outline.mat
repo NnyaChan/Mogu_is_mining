@@ -89,7 +89,7 @@ Material:
     - _StencilWriteMask: 255
     - _TextureHeight: 4096
     - _TextureWidth: 4096
-    - _UnderlayDilate: 0.43
+    - _UnderlayDilate: 0.27
     - _UnderlayOffsetX: -0.04
     - _UnderlayOffsetY: -0.08
     - _UnderlaySoftness: 0
