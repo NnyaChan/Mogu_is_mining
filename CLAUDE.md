@@ -43,7 +43,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - `RandomMapGenerator`: Floor 에셋을 읽어 Tilemap에 `SetTile`로 맵 생성. 오브젝트 위치(`WorldToCell`)가 맵 좌상단 기준점이며, 맵 범위(`TopCellY`/`BottomCellY`/`LeftCellX`/`RightCellX`)는 Awake에서 계산된다.
 - `BlockOutline` (`Map/`): 남은 블록 덩어리 바깥 테두리(블록과 맞닿은 빈 칸 쪽에 깖). 0.5칸 `LineMap`에 한 칸 = 사분면 4칸으로 깔며, `RandomMapGenerator.OnGenerated` 때 전체, `MiningController.OnBlockBroken` 때 주변 3x3을 다시 계산. 층별 타일은 `FloorData.outline`.
 - `ZoneDetector`: 플레이어 깊이(Depth) 계산, 귀환 가능 구역 판정. 광산 입장 상태(`InMine`)는 `CaveEntrance`가 `SetInMine`으로 설정한다.
-- `LanternManager` (`UI/`): `InMine`일 때만 시간 감소, 0이 되면 `GameManager.EndDay`. 랜턴 칸 UI 생성·갱신도 함께 담당.
+- `LanternManager` (`UI/`): `InMine`일 때만 시간 감소, 0이 되면 `GameManager.EndDay`. 랜턴 칸 UI 생성·갱신도 함께 담당. 남은 칸이 바뀌면 `OnSegmentsChanged` → `SkySwitcher`(`Map/`, 3칸 이하면 밤하늘).
 - `TileBreaker`(조준 + 채굴 입력 `Player/Aim`·`Player/Mine`) → `MiningController`(누르고 있는 시간 계산, 파괴) → `BlockBreakEffect`(균열 애니메이션 + 파괴 파티클, 마법봉 전용 파티클). 곡괭이로 캔 블록인지는 이벤트 중 `MiningController.BreakingWithTool`로 구분. 맵 참조(타일맵, Floor)는 `TileBreaker`의 읽기 전용 프로퍼티로 다른 스크립트에 제공한다.
 - `BlockCatalog`(SO): 타일→블록 종류 매핑 + 곡괭이 단계별 채굴 시간표 + 광물 기본 가격표 + 광물 아이콘(`GetIcon`) + 화면 표시용 한글 이름(`GetDisplayName`). 값은 인스펙터에서 직접 관리한다 (코드에 기본값 채우기 기능을 두지 않는다).
 - 입력은 모두 PlayerInput 이벤트로 받는다. `Mouse.current`/`Keyboard.current` 직접 읽기는 쓰지 않는다 (예외: `IdleReturnToTitle`의 방치 감지).

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,6 +19,7 @@ public class LanternManager : MonoBehaviour
     public float SegmentDuration => dayDuration / segments;
     public int SegmentsLeft => Mathf.CeilToInt(Remaining / SegmentDuration);
     public bool Frozen { get; set; } //디버그용: true면 광산 안에서도 닳지 않는다 (DebugMode에서 조정)
+    public event Action<int> OnSegmentsChanged; //남은 칸 수가 바뀔 때 (인자: 남은 칸 수)
 
     int lastSegments;
     bool emptied;
@@ -85,6 +87,7 @@ public class LanternManager : MonoBehaviour
             lastSegments = now;
             Debug.Log($"[랜턴] 남은 칸: {now}/{segments} (남은 시간 {Remaining:F0}초, 깊이 {zone.Depth})");
             RefreshCells(now);
+            OnSegmentsChanged?.Invoke(now);
         }
     }
 

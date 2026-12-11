@@ -19,6 +19,7 @@
 - [ ] 사운드 (`AudioManager`, 싱글톤 + DontDestroyOnLoad): 기본 BGM(일차가 바뀌어도 끊기지 않음), 걷기·벽타기(움직이는 동안 반복, `PlayerManager.IsWalking`/`IsClimbMoving`), 광석 깨기(`MiningController.OnBlockBroken`, 다이너마이트로 부서진 블록은 제외), 다이너마이트 폭발(`DynamiteThrower.OnExploded`, 단계별 크기 `explosionVolumes`), 버튼 클릭(씬의 모든 Button + 상점 칸은 `RegisterButtons`), 까마귀 울음(`BlackoutFader.OnCrowSpawned`). 소리·크기는 인스펙터에서 교체. 코드 완료 · `AudioManager` 프리팹 StartScene·MainScene 배치 완료. **미완성: 소리 파일 미연결** (프리팹 인스펙터에 클립을 넣은 뒤 테스트 필요)
 - [x] 카메라 경계 교체 (`CameraBoundsSwitcher`: `ZoneDetector.OnInMineChanged`를 받아 `CinemachineConfiner2D`의 경계를 지상용/광산용 콜라이더로 바꿈. 지상에서는 지상만, 광산 안에서는 광산만 보임. MainScene에 지상/광산 경계 콜라이더 제작·연결 완료)
 - [x] 랜턴 (동굴로 광산에 입장한 뒤 10초/칸 감소) + UI
+- [x] 낮/밤 하늘: 랜턴 3칸 이하면 밤하늘 (`Map/SkySwitcher.cs`)
 - [x] 랜턴 소진 → 암전 → 다음 날 (씬 재로드)
 - [x] 깊이 게이지 UI
 - [x] 캐릭터 애니메이션 (앞/뒷모습, 대기·이동·벽타기·채굴, 채굴 애니메이션 재시작 + 채굴 시간에 맞춘 속도). 채굴 애니메이션은 채굴 시간에 따라 단계별로 고른다 (`PlayerAnimation.frontMineTiers`/`backMineTiers`, 기본: 0.4초 이하 가볍게 툭 `Front_Mine_C`/`Back_Mine_A`, 0.8초 이하 보통 `Front_Mine_A`/`Back_Mine`, 그보다 느리면 크게 `Front_Mine_B`/두 번 치기 `Back_Mine_B`). 고른 클립을 '채굴 시간 ÷ 클립 길이'(반올림)번 반복해 느린 블록일수록 여러 번 친다. 애니메이션 코드는 `PlayerManager`에서 `PlayerAnimation`으로 분리함 (분리 후 플레이 테스트 전)

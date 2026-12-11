@@ -6,6 +6,7 @@
   - `dayDuration = 100`, `segments = 10`
 - 광산 안 동굴로 나오면 줄지 않는다. 벽타기로 맵 위까지 올라와도 동굴로 나오기 전에는 계속 줄어든다.
 - UI: 칸 이미지를 칸 수만큼 생성, 오른쪽부터 사라짐
+- 하늘: 평소엔 낮하늘, 남은 칸이 **3칸 이하**면 밤하늘 (`SkySwitcher`, `LanternManager.OnSegmentsChanged` 구독. 보조배터리로 4칸 이상이 되면 다시 낮하늘)
 - 0이 되면 `GameManager.EndDay(현재 Zone)` 호출
 
 ## 귀환
