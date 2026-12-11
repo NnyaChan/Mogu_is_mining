@@ -110,3 +110,8 @@ MonoBehaviour:
     price: 20
     description: "\uB450\uB354\uC9C0! \uBCBD\uC744 \uB2EC\uB9B0\uB2E4!\n(\uBCBD\uD0C0\uB294
       \uC18D\uB3C4 20% \uC99D\uAC00)"
+  - id: meteor
+    displayName: "\uC6B4\uC11D \uD30C\uAD34"
+    icon: {fileID: -5029634002256233337, guid: 6cceabc4cf5f99643b065dc1cb285766, type: 3}
+    price: 1000
+    description: "\uC6B4\uC11D \uD30C\uAD34\uB294...!\n~\"02-8282-8282\"~"

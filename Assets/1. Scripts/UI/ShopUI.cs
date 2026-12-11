@@ -7,6 +7,8 @@ using UnityEngine.UI;
 //핸드폰 인터넷 상점 화면 (05_Economy.md). 정산 다음에 열린다.
 //맨 위에 보유 골드, 그 아래 품목 목록(품목 한 줄 = ShopSlotUI 프리팹), 넘어가기 버튼.
 //품목은 ItemCatalog.shopItems를 순서대로 보여준다. 곡괭이·클로는 다음에 살 수 있는 단계 한 줄만 보인다.
+//엔딩 아이템을 사면 그 자리에서 엔딩 컷신(EndingCutscene)을 재생하고, 끝나면(암전까지) 넘어가기를 누른 것처럼 다음 날로 넘어간다.
+//이때는 "저장 중"을 띄우지 않는다 (컷신 마지막 장면·암전 화면을 그대로 둔 채 저장 → 재로드).
 //GameManager가 일차 종료 때 찾아서 쓴다. 씬에 없거나 연결이 빠져 있으면 상점은 건너뛴다.
 public class ShopUI : MonoBehaviour, ISavingIndicator
 {
@@ -23,6 +25,7 @@ public class ShopUI : MonoBehaviour, ISavingIndicator
     readonly List<ShopSlotUI> slots = new List<ShopSlotUI>();
     PlayerData data;
     bool confirmed;
+    bool endingRequested; //엔딩 아이템을 샀음 → Show가 컷신을 재생한다
 
     //상점을 띄울 수 있는가. 아니면 GameManager가 상점을 건너뛴다 (넘어가기를 기다릴 방법이 없으므로)
     public bool IsReady => panel != null && nextButton != null && slotPrefab != null && content != null;
@@ -48,6 +51,7 @@ public class ShopUI : MonoBehaviour, ISavingIndicator
         Refresh();
 
         confirmed = false;
+        endingRequested = false;
         HideSaving();
         nextButton.interactable = true;
         nextButton.onClick.AddListener(OnNext);
@@ -60,7 +64,19 @@ public class ShopUI : MonoBehaviour, ISavingIndicator
             scrollRect.verticalNormalizedPosition = 1f;
         }
 
-        while (!confirmed) yield return null;
+        while (!confirmed)
+        {
+            if (endingRequested)
+            {
+                //컷신 중에는 상점을 누르지 못하게 막고, 끝나면 넘어가기와 같이 저장 → 다음 날
+                nextButton.interactable = false;
+                foreach (ShopSlotUI slot in slots) slot.SetBuyable(false);
+                yield return PlayEnding();
+                confirmed = true;
+                break;
+            }
+            yield return null;
+        }
 
         nextButton.onClick.RemoveListener(OnNext);
         nextButton.interactable = false; //저장하는 동안 다시 누르지 못하게 (화면은 Hide 때 닫힌다)
@@ -70,13 +86,15 @@ public class ShopUI : MonoBehaviour, ISavingIndicator
     //구매 버튼 (ShopSlotUI가 호출)
     public void Buy(ShopSlotUI slot)
     {
-        if (data == null || confirmed) return;
-        if (Shop.TryBuy(data, slot.Entry)) Refresh();
+        if (data == null || confirmed || endingRequested) return;
+        if (!Shop.TryBuy(data, slot.Entry)) return;
+        Refresh();
+        if (ItemTable.IsEndingItem(slot.Entry.id)) endingRequested = true;
     }
 
     public IEnumerator ShowSaving()
     {
-        if (savingText == null) yield break;
+        if (savingText == null || endingRequested) yield break; //엔딩 뒤에는 "저장 중" 없이 저장
         savingText.SetActive(true);
         yield return new WaitForSecondsRealtime(savingMinSeconds);
     }
@@ -121,8 +139,8 @@ public class ShopUI : MonoBehaviour, ISavingIndicator
         foreach (ShopSlotUI slot in slots)
         {
             ShopState state = Shop.GetState(data, slot.Entry);
-            //곡괭이·클로는 다음 단계 한 줄만 보인다 (최종 단계까지 샀으면 그 줄은 사라진다)
-            slot.gameObject.SetActive(state != ShopState.NotNextLevel);
+            //곡괭이·클로는 다음 단계 한 줄만 보인다 (최종 단계까지 샀으면 그 줄은 사라진다). 엔딩 아이템은 산 뒤로 사라진다
+            slot.gameObject.SetActive(state != ShopState.NotNextLevel && state != ShopState.SoldOut);
             slot.SetBuyable(state == ShopState.Buyable);
         }
     }
@@ -139,4 +157,16 @@ public class ShopUI : MonoBehaviour, ISavingIndicator
     }
 
     void OnNext() { confirmed = true; }
+
+    //엔딩 컷신 재생. 씬에 없으면 건너뛴다 (구매·저장은 그대로 된다)
+    IEnumerator PlayEnding()
+    {
+        EndingCutscene cutscene = FindAnyObjectByType<EndingCutscene>(FindObjectsInactive.Include);
+        if (cutscene == null)
+        {
+            Debug.LogError("[엔딩] 씬에 EndingCutscene이 없어 컷신을 건너뜁니다.");
+            yield break;
+        }
+        yield return cutscene.Play();
+    }
 }

@@ -60,7 +60,8 @@
 3. [ ] **인터넷 쇼핑**: 곡괭이 강화 + 아이템 구입 (**미완성**: 코드 완료 2026-12-04, 상점 아트 수급 문제로 씬 배치·테스트 전. 상점 화면이 씬에 없으면 상점을 건너뛰고 바로 저장하므로 게임 진행은 문제없음)
    - 완료: 정산 → 상점 → 저장 흐름(`GameManager`), 품목 데이터 `ItemCatalog.shopItems`, 계산 `Economy/Shop`(1개씩 구매, 소지금 이하만, 곡괭이·클로는 앞 단계부터 순서대로 여러 단계 가능), 화면 `UI/ShopUI` + `UI/ShopSlotUI`(보유 골드, 품목 목록, 넘어가기, "저장 중"), 다음 날 시작 때 배송 대기 목록 지급(`Shop.Deliver`, 인벤토리 칸 갱신). 최대 보유량 폐지
    - 완료: `TestItemCatalog` 에셋에 14개 품목 아이콘 연결
-   - 남은 것: Unity 에디터 작업 (→ 아래 "Unity 에디터에서 적용할 작업"의 A)
+   - 완료 (2026-12-11, 코드): 엔딩 아이템 "운석 파괴"(`ItemTable.Meteor` = `meteor`). 사는 즉시 엔딩 컷신(`UI/EndingCutscene`, Animator 상태 재생) → 마지막 장면 그대로 암전 → "저장 중" 없이 저장 → 다음 날 계속. 한 번만 구매(`PlayerData.endingSeen`, 상점 줄 숨김). 엔딩 후 배경 전환(`Map/EndingBackground`)
+   - 남은 것: Unity 에디터 작업 (→ 아래 "Unity 에디터에서 적용할 작업"의 A, C)
 4. [ ] **아이템별 개별 기능** (씬 연결·플레이 테스트 완료 2026-12-04. 남은 것은 아트·안내 문구)
    - 완료: 클로(벽타기 속도 × 클로 배율, `PlayerManager.ClimbSpeed`), 보조배터리(랜턴 3칸 회복, 가득 차 있으면 소모 안 함, `LanternManager.RestoreSegments`), 효과 수치 에셋 `ItemCatalog`(`GameManager.itemCatalog`로 연결, 상점 때 가격 등 항목 추가), `BuffManager`(지속 효과 남은 시간·배율, 효과 중 다시 쓰면 시간 추가) + 에너지 음료(20초, 채굴 시간 ÷1.2) / 커피(10초, 걷기·벽타기 ×1.2)
    - 완료: 다이너마이트 Lv1~3 (`Item/DynamiteThrower`: 채굴 취소 + 던지기 애니메이션(발밑 그림 표시 없음, 손에 든 다이너마이트는 단계별 스프라이트 `ItemCatalog.dynamiteSprites` — 코드 완료, 스프라이트 연결·플레이 테스트 전) → 애니메이션이 끝나면 다이너마이트 이미지가 마지막으로 보인 위치의 칸 중심 원형 범위 파괴 + 폭발 이펙트(`explosionEffectPrefab`, 중심 칸 정중앙, 크기 = 파괴 지름 + 1(2r+2칸, 반경 0이면 2칸, 기준 `effectBaseDiameter`), 사용 불가 층에서도 나옴. 코드 완료 2026-12-11, 프리팹 연결·플레이 테스트 전), 광물 획득. 사용 불가 층은 소모만. 던지는 동안 이동·벽타기·E키·채굴 불가, 다이너마이트 중복 사용 불가)
@@ -82,6 +83,12 @@
 - [ ] **상점 화면 배치** (MainScene Canvas): 패널(평소엔 꺼 둠) 안에 보유 골드 TMP, Scroll View(Content에 Vertical Layout Group + Content Size Fitter 권장), 넘어가기 버튼, "저장 중" 텍스트(선택, 꺼 둠)
 - [ ] **`ShopUI` 연결**: 켜져 있는 오브젝트에 `ShopUI`를 붙이고 `panel` / `moneyText` / `slotPrefab` / `content` / `nextButton` 연결 (`scrollRect`, `savingText`는 선택). 필수 4개(`panel`·`nextButton`·`slotPrefab`·`content`) 중 하나라도 비면 상점을 건너뛴다
 - [ ] **플레이 테스트** (DebugMode로 소지금 올려서): 정산 → 상점 전환, 구매 시 골드 차감, 곡괭이·클로는 다음 단계 한 줄만 보임, 돈 부족 시 구매 버튼 꺼짐, 넘어가기 → "저장 중" → 씬 재로드, 다음 날 아이템·곡괭이/클로 단계 지급과 인벤토리 칸 갱신
+
+#### C. 엔딩 (3번)
+
+- [ ] **엔딩 컷신 배치** (MainScene): 상점보다 위에 그려지는 컷신 오브젝트(평소엔 꺼 둠) + Animator(엔딩 상태, 반복 끔). 켜져 있는 오브젝트에 `EndingCutscene`을 붙이고 `root` / `animator` / `stateName` 연결. 컷신 root의 맨 아래 자식으로 엔딩 암전 오브젝트(Image + Animator `Blackout_Out.controller`, 평소엔 꺼 둠, `BlackoutFader`는 붙이지 않음)를 만들어 `blackoutAnimator`에 연결. 저장 실패 팝업은 Hierarchy에서 컷신보다 아래(나중 순서)에 둘 것
+- [ ] **배경 전환**: 켜져 있는 오브젝트에 `EndingBackground`를 붙이고 `beforeEnding`(기존 배경 타일맵) / `afterEnding`(새 배경 타일맵) 연결
+- [ ] **플레이 테스트**: DebugMode로 소지금을 올려 운석 파괴 구매 → 컷신 → 다음 날 배경 바뀜, 상점에 운석 파괴 줄 없음
 
 #### B. 시세 이벤트 (5번)
 
@@ -117,7 +124,7 @@
 - Lv3 곡괭이의 흑요석 채굴 가능 여부 (시트 빈칸, 코드 0.9초)
 - Lv3~Lv5 곡괭이 이름 (지금은 `ItemCatalog.shopItems`에 임시 이름 "곡괭이 Lv3" 등. 정해지면 인스펙터에서 수정)
 - 특수 광물, 도전과제 내용
-- 15일 이후 목표 / 엔딩
+- 15일 이후 목표 (엔딩은 2026-12-11 "운석 파괴" 구매로 정함. 엔딩 이후 진행·추가 목표는 미정)
 - `ItemCatalog` 수치를 코드 초기값으로 미리 채워 둘지, `BlockCatalog`처럼 비워 두고 인스펙터에서 직접 입력할지 (지금은 기획값으로 미리 채워 둠)
 - 보조배터리 사용 조건: 지금은 "완전히 가득 찼을 때만" 막는다. 광산 안에서는 랜턴이 계속 닳으므로 거의 가득 찬 상태에서 쓰면 몇 초만 회복되고 1개가 소모된다. 예: "3칸 이상 비었을 때만 사용 가능"으로 바꿀지
 

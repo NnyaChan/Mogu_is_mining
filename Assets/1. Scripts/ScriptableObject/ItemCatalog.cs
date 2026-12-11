@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-//상점 품목 한 줄. id는 ItemTable의 ID (소모 아이템 ID, pickaxe_2 ~ pickaxe_6, claw_1 ~ claw_3)
+//상점 품목 한 줄. id는 ItemTable의 ID (소모 아이템 ID, pickaxe_2 ~ pickaxe_6, claw_1 ~ claw_3, 엔딩 아이템 meteor)
 [Serializable]
 public class ShopEntry
 {

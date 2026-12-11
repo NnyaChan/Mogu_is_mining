@@ -31,6 +31,7 @@ public class PlayerData
     public int money = 0;         //소지금(G). 마이너스 가능, 한도 없음
     public int pickaxeLevel = 1;  //1~6, 기본 곡괭이(Lv1)는 증정
     public int clawLevel = 0;     //0 = 없음, 1~3 = 클로 +1~+3
+    public bool endingSeen = false; //엔딩 아이템(운석 파괴)을 사서 엔딩을 봤는지. 본 뒤로는 상점에 안 나오고 배경이 바뀐다 (EndingBackground)
 
     //세이브 슬롯 정보 (불러오기 화면 표시용)
     public string saveName = "";  //사용자가 정한 파일 이름. 비어 있으면 "파일{슬롯 번호}"로 표시
@@ -124,7 +125,7 @@ public class PlayerData
             || !Enum.TryParse(s.id, out BlockType t) || t == BlockType.Soil); //알 수 없는 이름/흙은 버림
 
         if (pendingOrders == null) pendingOrders = new List<ItemStack>();
-        pendingOrders.RemoveAll(s => s == null || !ItemTable.IsKnown(s.id) || s.count <= 0); //알 수 없는 주문은 버림
+        pendingOrders.RemoveAll(s => s == null || !ItemTable.IsKnown(s.id) || ItemTable.IsEndingItem(s.id) || s.count <= 0); //알 수 없는 주문은 버림 (엔딩 아이템은 주문으로 들어가지 않음)
 
         if (marketEventHistory == null) marketEventHistory = new List<MarketEventRecord>();
         marketEventHistory.RemoveAll(r => r == null || string.IsNullOrEmpty(r.id));

@@ -9,6 +9,10 @@ public static class ItemTable
     public const string EnergyDrink = "energy_drink";
     public const string Coffee = "coffee";
 
+    //엔딩 아이템 (운석 파괴). 상점에서 사는 즉시 엔딩 컷신이 나오고, 한 번 사면 다시 살 수 없다.
+    //배송 대기 목록에 들어가지 않고 PlayerData.endingSeen으로 저장한다.
+    public const string Meteor = "meteor";
+
     //소모 아이템 전체 목록. 순서가 곧 인벤토리 칸 순서이자 ItemCatalog 표의 순서이므로 바꾸지 말 것.
     public static readonly string[] Consumables = { Dynamite1, Dynamite2, Dynamite3, Battery, EnergyDrink, Coffee };
 
@@ -55,10 +59,16 @@ public static class ItemTable
         return ParseLevel(id, ClawPrefix, 1, PlayerData.MaxClawLevel);
     }
 
-    //상점에서 팔 수 있는(배송 대기 목록에 들어갈 수 있는) ID인가
+    //엔딩 아이템 ID인가
+    public static bool IsEndingItem(string id)
+    {
+        return id == Meteor;
+    }
+
+    //상점에서 팔 수 있는 ID인가 (엔딩 아이템 외에는 배송 대기 목록에 들어갈 수 있는 ID)
     public static bool IsKnown(string id)
     {
-        return IsConsumable(id) || GetPickaxeLevel(id) > 0 || GetClawLevel(id) > 0;
+        return IsConsumable(id) || GetPickaxeLevel(id) > 0 || GetClawLevel(id) > 0 || IsEndingItem(id);
     }
 
     static int ParseLevel(string id, string prefix, int min, int max)
