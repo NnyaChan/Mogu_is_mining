@@ -215,7 +215,7 @@ public class AudioManager : MonoBehaviour
 
         //이전 씬의 버튼은 파괴되었으므로 목록을 비우고 새 씬의 버튼에 다시 붙인다
         registeredButtons.Clear();
-        foreach (Button button in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Register(button);
+        foreach (Button button in FindObjectsByType<Button>(FindObjectsInactive.Include)) Register(button);
 
         moveSource.Stop();
         PlayBgm();

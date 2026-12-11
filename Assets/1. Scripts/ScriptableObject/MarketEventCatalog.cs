@@ -17,8 +17,6 @@ public class MarketEvent
     [Min(0)] public int eventPrice;
     [Tooltip("창 하단 문구")]
     [TextArea] public string caption;
-    [Tooltip("창에 보여줄 이벤트 결과")]
-    [TextArea] public string result;
 }
 
 //시세 이벤트 목록 + 발생 규칙 (05_Economy.md). 값은 인스펙터에서 관리한다.
@@ -42,21 +40,21 @@ public class MarketEventCatalog : ScriptableObject
     public MarketEvent[] events =
     {
         new MarketEvent { id = "Gold_Event_0", content = "새로운 금광이 생겼다!",
-            mineral = BlockType.Gold, eventPrice = 6, caption = "금의 가격이 하락합니다\n10G->6G", result = "금가격 10->6" },
+            mineral = BlockType.Gold, eventPrice = 6, caption = "금의 가격이 하락합니다\n10G->6G" },
         new MarketEvent { id = "Gold_Event_1", content = "새로운 유행 오닉스 코어, 시크한 블랙의 매력 급부상",
-            mineral = BlockType.Obsidian, eventPrice = 20, caption = "흑요석의 가격이 상승합니다\n15G->20G", result = "흑요석가격 15->20" },
+            mineral = BlockType.Obsidian, eventPrice = 20, caption = "흑요석의 가격이 상승합니다\n15G->20G" },
         new MarketEvent { id = "Gold_Event_2", content = "S국 사파이어 광산이 폐광했다",
-            mineral = BlockType.Sapphire, eventPrice = 40, caption = "사파이어의 가격이 상승합니다\n20G->40G", result = "사파이어가격 20->40" },
+            mineral = BlockType.Sapphire, eventPrice = 40, caption = "사파이어의 가격이 상승합니다\n20G->40G" },
         new MarketEvent { id = "Gold_Event_3", content = "D사의 새로운 에메랄드 주얼리 라인 런칭",
-            mineral = BlockType.Emerald, eventPrice = 50, caption = "에메랄드의 가격이 상승합니다\n25G->50G", result = "에메랄드가격 25->50" },
+            mineral = BlockType.Emerald, eventPrice = 50, caption = "에메랄드의 가격이 상승합니다\n25G->50G" },
         new MarketEvent { id = "Gold_Event_4", content = "G가수 뮤비 속 10억골드 반지의 정체는?",
-            mineral = BlockType.Ruby, eventPrice = 80, caption = "루비의 가격이 상승합니다\n50G->80G", result = "루비가격 50->80" },
+            mineral = BlockType.Ruby, eventPrice = 80, caption = "루비의 가격이 상승합니다\n50G->80G" },
         new MarketEvent { id = "Gold_Event_5", content = "영원한 사랑의 상징, 새로운 다이아 반지 라인 런칭",
-            mineral = BlockType.Diamond, eventPrice = 150, caption = "다이아의 가격이 상승합니다\n100G->150G", result = "다이아가격 100->150" },
+            mineral = BlockType.Diamond, eventPrice = 150, caption = "다이아의 가격이 상승합니다\n100G->150G" },
         new MarketEvent { id = "Gold_Event_6", content = "XX연구소 천연과 구별 불가능한 랩다이아 개발성공",
-            mineral = BlockType.Diamond, eventPrice = 70, caption = "다이아의 가격이 하락합니다\n100G->70G", result = "다이아가격 100->70" },
+            mineral = BlockType.Diamond, eventPrice = 70, caption = "다이아의 가격이 하락합니다\n100G->70G" },
         new MarketEvent { id = "Gold_Event_7", content = "이제 붉은 보석은 루비가 아닌 스피넬이 인기!",
-            mineral = BlockType.Ruby, eventPrice = 30, caption = "루비의 가격이 하락합니다\n50G->30G", result = "루비가격 50->30" },
+            mineral = BlockType.Ruby, eventPrice = 30, caption = "루비의 가격이 하락합니다\n50G->30G" },
     };
 
     public MarketEvent Find(string id)

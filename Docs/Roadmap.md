@@ -64,7 +64,7 @@
    - 남은 것: 폭발 이펙트 아트, 사용 불가 안내 문구
    - 다이너마이트 확정 사항 (2026-12-03): 던지기 애니메이션이 끝난 뒤 폭발, 던지기부터 폭발까지 플레이어 이동 불가, 폭발 중심 = 사용한 칸
 5. [ ] **뉴스 (시세 변동 기능)**
-   - 완료 (2026-12-09, 코드): 광산 입구 옆 표지판 상호작용(`Interaction/EventSign`) → 시세 이벤트 창(`UI/MarketEventUI`: 이벤트 그림·하단 문구·결과·닫기, 열려 있는 동안 일시정지, 이벤트 없는 날은 반응 없음), 이벤트 데이터 `MarketEventCatalog`(SO, 8종 초기값), 그날 이벤트 선택 `Economy/MarketEvents`(4일차 확정, 이후 1/4, 20일차까지 중복 없음, 최근 10일 최대 3개, 슬롯 시드로 고정), 발생 기록 저장(`PlayerData.marketEventHistory`), 정산 가격 반영
+   - 완료 (2026-12-09, 코드): 광산 입구 옆 표지판 상호작용(`Interaction/EventSign`) → 시세 이벤트 창(`UI/MarketEventUI`: 이벤트 그림·하단 문구·닫기, 열려 있는 동안 일시정지, 이벤트 없는 날은 반응 없음), 이벤트 데이터 `MarketEventCatalog`(SO, 8종 초기값), 그날 이벤트 선택 `Economy/MarketEvents`(4일차 확정, 이후 1/4, 20일차까지 중복 없음, 최근 10일 최대 3개, 슬롯 시드로 고정), 발생 기록 저장(`PlayerData.marketEventHistory`), 정산 가격 반영
    - 남은 것: Unity 에디터 작업 (→ 아래 "Unity 에디터에서 적용할 작업"의 B)
 6. [ ] **구매한 물건 획득 연출** (풍선 배송)
 7. [ ] **빌드 테스트 및 오류 수정**
@@ -82,11 +82,11 @@
 
 #### B. 시세 이벤트 (5번)
 
-- [ ] **에셋 만들기**: `3. Prefabs/ScriptableObject/`에서 Create → MyGame → Market Event Catalog. 이벤트 8개와 발생 규칙은 기획값으로 미리 채워져 있으니 이벤트마다 `image`(이벤트 내용 그림)만 넣는다. 하단 문구·결과 문구는 필요하면 인스펙터에서 수정
+- [ ] **에셋 만들기**: `3. Prefabs/ScriptableObject/`에서 Create → MyGame → Market Event Catalog. 이벤트 8개와 발생 규칙은 기획값으로 미리 채워져 있으니 이벤트마다 `image`(이벤트 내용 그림)만 넣는다. 하단 문구는 필요하면 인스펙터에서 수정
 - [ ] **`GameManager` 연결**: `Market Event Catalog` 칸에 위 에셋 연결 (비어 있으면 이벤트가 발생하지 않음)
 - [ ] **표지판 판정 영역**: `Interactable` 아래에 자식 오브젝트 → Collider2D(**Is Trigger**) + 다른 상호작용 오브젝트와 같은 레이어 → **이 콜라이더 오브젝트에** `EventSign` 붙이기 (그림 오브젝트 `EventSing`에 붙이면 E키가 인식되지 않음)
-- [ ] **시세 이벤트 창 배치** (MainScene Canvas): 패널(평소엔 꺼 둠) 안에 뒷 배경, 이벤트 그림 Image, 하단 문구 TMP, 이벤트 결과 TMP, 닫기 Button
-- [ ] **`MarketEventUI` 연결**: Canvas 아래 켜져 있는 오브젝트에 붙이고 `panel` / `eventImage` / `captionText` / `resultText` / `closeButton` 연결
+- [ ] **시세 이벤트 창 배치** (MainScene Canvas): 패널(평소엔 꺼 둠) 안에 뒷 배경, 이벤트 그림 Image, 하단 문구 TMP, 닫기 Button
+- [ ] **`MarketEventUI` 연결**: Canvas 아래 켜져 있는 오브젝트에 붙이고 `panel` / `eventImage` / `captionText` / `closeButton` 연결
 - [ ] **플레이 테스트**:
   - DebugMode로 일차를 3으로 두고 하루를 끝내면 4일차에 이벤트 확정 (Console `[시세] 4일차 이벤트: ...`)
   - 표지판에서 E → 창이 뜨고 캐릭터·시간이 멈춤, ESC로 설정 창이 열리지 않음, 닫기 → 다시 움직임

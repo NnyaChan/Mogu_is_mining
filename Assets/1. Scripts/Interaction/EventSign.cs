@@ -23,7 +23,7 @@ public class EventSign : Interactable
             return;
         }
 
-        eventUI.Open(today.image, today.caption, today.result);
+        eventUI.Open(today.image, today.caption);
         Debug.Log($"[상호작용] {name} → 시세 이벤트 창 ({today.id})");
     }
 }

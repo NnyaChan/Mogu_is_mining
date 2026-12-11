@@ -3,15 +3,14 @@ using UnityEngine;
 using UnityEngine.UI;
 
 //시세 이벤트 창. 지상의 이벤트 표지판(EventSign)을 상호작용하면 열린다.
-//  이벤트 그림(eventImage) + 하단 문구(captionText) + 이벤트 결과(resultText) + 닫기 버튼
+//  이벤트 그림(eventImage) + 하단 문구(captionText) + 닫기 버튼
 //열려 있는 동안 게임이 멈춘다 (GameManager.SetPaused). 닫기 버튼으로만 닫는다.
 //(Canvas 아래 켜져 있는 오브젝트에 붙이고, 창 패널은 평소에 꺼 둔다)
 public class MarketEventUI : MonoBehaviour
 {
     [SerializeField] GameObject panel;      //창 전체 (뒷 배경 포함, 평소엔 꺼 둠)
     [SerializeField] Image eventImage;      //이벤트 내용 그림
-    [SerializeField] TMP_Text captionText;  //하단 문구 (예: "금의 가격이 하락합니다")
-    [SerializeField] TMP_Text resultText;   //이벤트 결과 (예: "10G->6G")
+    [SerializeField] TMP_Text captionText;  //하단 문구 (예: "금의 가격이 하락합니다 10G->6G")
     [SerializeField] Button closeButton;    //닫기
 
     public bool IsOpen => panel != null && panel.activeSelf;
@@ -32,7 +31,7 @@ public class MarketEventUI : MonoBehaviour
     }
 
     //창을 연다. 비워 둔(null) 항목은 씬에 배치된 그림·문구를 그대로 쓴다.
-    public void Open(Sprite image = null, string caption = null, string result = null)
+    public void Open(Sprite image = null, string caption = null)
     {
         if (panel == null || IsOpen) return;
         GameManager gm = GameManager.Instance;
@@ -41,7 +40,6 @@ public class MarketEventUI : MonoBehaviour
 
         if (image != null && eventImage != null) eventImage.sprite = image;
         if (caption != null && captionText != null) captionText.text = caption;
-        if (result != null && resultText != null) resultText.text = result;
 
         panel.SetActive(true);
         gm.SetPaused(true);
