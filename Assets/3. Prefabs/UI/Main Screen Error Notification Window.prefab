@@ -361,7 +361,7 @@ GameObject:
   - component: {fileID: 1305753009875750578}
   - component: {fileID: 1389696777597192181}
   m_Layer: 5
-  m_Name: 3. Main Screen Error Notification Window
+  m_Name: Main Screen Error Notification Window
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
