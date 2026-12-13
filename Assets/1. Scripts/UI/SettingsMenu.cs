@@ -10,6 +10,7 @@ using UnityEngine.UI;
 //      └ 게임으로 돌아가기 → 안내 창만 닫고 설정 창으로 돌아간다
 //    (안내 창이 연결되지 않았으면 안내 없이 바로 시작 화면으로)
 //임시 키: ESC(PlayerInput 이벤트 Player/Pause → TogglePause)로 열고 닫는다. 안내 창이 떠 있을 때 ESC를 누르면 모두 닫고 게임으로 돌아간다.
+//시작 컷신 재생 중에도 열 수 있다 (열려 있는 동안 컷신·암전도 멈춘다. CutscenePlayer 참고).
 //일차 종료 연출(정산·상점·암전) 중이나 저장 실패 팝업이 떠 있을 때는 열리지 않는다.
 //(Canvas 아래 켜져 있는 오브젝트에 붙이고, 창 패널은 평소에 꺼 둔다)
 public class SettingsMenu : MonoBehaviour
@@ -63,7 +64,7 @@ public class SettingsMenu : MonoBehaviour
         if (panel == null || IsOpen) return;
         GameManager gm = GameManager.Instance;
         if (gm == null) return;
-        if (gm.State != GameState.Playing) return; //정산·상점·암전 중에는 열지 않는다
+        if (gm.State != GameState.Playing && gm.State != GameState.Cutscene) return; //정산·상점·암전 중에는 열지 않는다 (시작 컷신 중에는 연다)
         if (gm.IsPaused) return; //다른 창(시세 이벤트 창 등)이 게임을 멈춘 중에는 열지 않는다 (닫을 때 멈춤이 먼저 풀리는 것 방지)
         if (MarketEventUI.ClosedThisFrame) return; //시세 이벤트 창을 닫은 ESC 입력으로 설정 창이 바로 열리지 않게
         if (SaveFailPopup.IsAnyOpen) return;

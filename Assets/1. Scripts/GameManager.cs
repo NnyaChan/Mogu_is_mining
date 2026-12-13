@@ -6,7 +6,8 @@ using UnityEngine.SceneManagement;
 public enum GameState
 {
     Playing, //채굴 진행 중
-    Ending   //일차 종료 연출 중 (입력/랜턴 정지)
+    Ending,  //일차 종료 연출 중 (입력/랜턴 정지)
+    Cutscene //시작 컷신 재생 중 (입력/랜턴 정지. 설정 창은 열 수 있고, 열면 컷신도 멈춘다)
 }
 
 [DefaultExecutionOrder(-100)] //다른 스크립트가 PlayerData를 읽기 전에 세이브를 먼저 불러온다
@@ -253,6 +254,17 @@ public class GameManager : MonoBehaviour
         IsPaused = paused;
         Time.timeScale = paused ? 0f : 1f;
         Debug.Log(paused ? "[일시정지] 게임 정지" : "[일시정지] 게임 재개");
+    }
+
+    //시작 컷신(OpeningCutscene)이 재생 전후로 부른다. 도중에 씬이 바뀌면 OnSceneLoaded가 Playing으로 되돌린다.
+    public void BeginCutscene()
+    {
+        if (State == GameState.Playing) State = GameState.Cutscene;
+    }
+
+    public void EndCutscene()
+    {
+        if (State == GameState.Cutscene) State = GameState.Playing;
     }
 
     void ReloadScene()

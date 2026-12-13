@@ -35,7 +35,7 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 
 ## 아키텍처 요약
 
-- `GameManager`: 싱글톤 + DontDestroyOnLoad. 상태(Playing/Ending), `PlayerData` 보유(일차 `Day` 포함), 하루 종료(침대, 또는 지상 판정에서 랜턴 소진) → 암전(`BlackoutFader`, 다 어두워지면 `CrowFlyby` 까마귀. 검은 화면은 재로드까지 남아 정산·상점의 배경) → 정산 → 상점 → Day+1 → 자동저장(상점 화면에 "저장 중", 실패 시 `SaveFailPopup`으로 다시 시도) → 씬 재로드. 지하에서 랜턴이 꺼지면(조난) 하루를 끝내지 않고 `RescueRoutine`: 광물 절반 손실 → 암전(까마귀 없음) → 구조 청구서 팝업(`RescuePopupUI`, `UI/`) → 구출비용 즉시 차감 → 지상 `RescueSpot`(`Map/`)으로 이동·`SetInMine(false)` → `BlackoutFader.FadeIn` → 다시 조작(`RescuedToday`면 광산 재입장 불가) → 침대에서 자면 평소 흐름. 구출비용은 `rescueCostByFloor`(층별 배열, 랜턴이 꺼진 순간의 층 = `Floor.GetFloorIndex(ZoneDetector.Depth)`). 수동 저장/불러오기 키는 없다.
+- `GameManager`: 싱글톤 + DontDestroyOnLoad. 상태(Playing/Ending/Cutscene), `PlayerData` 보유(일차 `Day` 포함), 하루 종료(침대, 또는 지상 판정에서 랜턴 소진) → 암전(`BlackoutFader`, 다 어두워지면 `CrowFlyby` 까마귀. 검은 화면은 재로드까지 남아 정산·상점의 배경) → 정산 → 상점 → Day+1 → 자동저장(상점 화면에 "저장 중", 실패 시 `SaveFailPopup`으로 다시 시도) → 씬 재로드. 지하에서 랜턴이 꺼지면(조난) 하루를 끝내지 않고 `RescueRoutine`: 광물 절반 손실 → 암전(까마귀 없음) → 구조 청구서 팝업(`RescuePopupUI`, `UI/`) → 구출비용 즉시 차감 → 지상 `RescueSpot`(`Map/`)으로 이동·`SetInMine(false)` → `BlackoutFader.FadeIn` → 다시 조작(`RescuedToday`면 광산 재입장 불가) → 침대에서 자면 평소 흐름. 구출비용은 `rescueCostByFloor`(층별 배열, 랜턴이 꺼진 순간의 층 = `Floor.GetFloorIndex(ZoneDetector.Depth)`). 수동 저장/불러오기 키는 없다.
 - `PlayerData` / `SaveSystem` / `ItemTable` (`Save/`): 세이브 대상 데이터, JSON 저장·불러오기(슬롯별 `persistentDataPath/saves/slot_{번호}.json`, 지금 슬롯은 `SaveSystem.CurrentSlot`. 슬롯 이름·저장 시각도 `PlayerData`에 저장), 소모 아이템 ID·최대 보유량. 곡괭이 단계는 `PlayerData.pickaxeLevel`이 기준.
 - `TitleMenu` + `SaveSlotList` + `SaveSlotUI` + `SaveNamePopup` + `SaveDeletePopup` (`UI/`): 시작 화면(`StartScene`). 이어하기 → 슬롯 목록(이름/일차/저장 날짜. 이름은 생성 때만 정하고 변경 없음, 삭제 모드 → 확인 창 → `SaveSystem.DeleteSlot`) → 고른 슬롯으로 `MainScene` 시작. 새로하기 → 이름 입력 창 → `SaveSystem.CreateSlot(이름)`으로 새 슬롯 생성 후 시작 (비우면 파일N).
 - `DebugMode`: 체크박스를 켜면 플레이 중 인스펙터에서 PlayerData·랜턴 값을 실시간 조정. 켠 실행은 `GameManager.IsDebugSession`이 되어 저장이 `save_debug.json`으로만 간다 (슬롯 파일 보호). 시작 화면을 거치지 않고 `MainScene`을 바로 실행하면 자동으로 켜진다 (`GameManager.StartedWithoutTitle`).
@@ -55,7 +55,9 @@ B급 병맛 감성의 2D 채굴 게임. 매일 랜덤으로 생성되는 5층 �
 - `MarketEventCatalog`(SO) + `MarketEvents` (`Economy/`): 시세 이벤트 목록·발생 규칙, 게임 씬이 열릴 때 그날 이벤트를 골라 `GameManager.TodayMarketEvent`에 둔다(슬롯 시드 `PlayerData.marketSeed` + 일차로 고정, 기록은 `PlayerData.marketEventHistory`). 이벤트 광물은 그날 정산에서 이벤트 가격(`Settlement.Calculate`).
 - `PlayerManager`: 좌우 이동, 벽타기(스페이스바), 순간이동, 바닥·벽타기 가능 판정. 일차 종료 연출 중에는 입력이 멈춘다. 벽타기 진입 시 점프(`IsClimbJumping`: `Back_Jump` 제자리 클립 + 코드가 위로 이동, 그동안 이동·채굴·E키·다이너마이트 불가). 다른 스크립트는 `PlayerManager`만 본다 (`BeginThrow`/`EndThrow`, `IsThrowing` 등).
 - `PlayerAnimation`: `PlayerManager`와 같은 오브젝트. 앞/뒷모습 모델 전환, 좌우 반전, Animator 파라미터 전달, 채굴 애니메이션 단계·반복, 던지기·대기·점프 클립 재생(클립 길이 반환), 곡괭이 단계별 `Weapon` 스프라이트(`ItemCatalog.pickaxeSprites`), 던질 때 손에 든 다이너마이트 단계별 스프라이트(`ItemCatalog.dynamiteSprites`), Lv6 마법봉 전용 채굴 애니메이션(`L_/R_Front_Magic`, `Back_Magic`), 너무 빠른 채굴은 `Front_/Back_Mine_Fast`(마법봉과 같이 원래 속도로 이어 재생). `PlayerManager`가 한 방향으로만 부르고, 채굴 시작(`MiningController.OnMiningStarted`)은 직접 구독한다.
-- `TutorialManager` (`UI/`): 1일차에만 동작하는 튜토리얼. 단계별로 안내 오브젝트(WASD·화살표·가이드창·클릭 유도 2개·스페이스바·아이템/랜턴 강조 테두리)를 켜고 끄고 가이드창 문구를 바꾼다. 클릭은 PlayerInput `Player/Mine` → `OnClick`. 세이브 저장 없음.
+- `CutscenePlayer` (`UI/`): 컷신 재생 공통 부모 (root 켜기 → Animator 상태 재생 → 컷신 전용 암전). `EndingCutscene`과 `OpeningCutscene`이 상속한다.
+- `OpeningCutscene` (`UI/`): 시작 컷신. 새로하기(`TitleMenu` → `OpeningCutscene.Requested`)로 게임 씬에 들어왔을 때만 재생, 재생 중 `GameState.Cutscene`(입력·방치 타이머 정지. 설정 창은 열 수 있고 열면 컷신·암전도 멈춤), 끝나면 서서히 걷히고 `OnFinished` → `TutorialManager` 시작.
+- `TutorialManager` (`UI/`): 1일차에만 동작하는 튜토리얼 (시작 컷신이 있으면 끝난 뒤 시작). 단계별로 안내 오브젝트(WASD·화살표·가이드창·클릭 유도 2개·스페이스바·아이템/랜턴 강조 테두리)를 켜고 끄고 가이드창 문구를 바꾼다. 클릭은 PlayerInput `Player/Mine` → `OnClick`. 세이브 저장 없음.
 - 시스템 간 연결은 `event Action` + `FindAnyObjectByType`로 느슨하게 연결되어 있다. 이 방식을 따를 것.
 
 ## Unity 작업 방식

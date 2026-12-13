@@ -98,7 +98,7 @@ public class TitleMenu : MonoBehaviour
             }
             yield return popup.WaitForRetry();
         }
-        StartGame();
+        StartGame(true);
     }
 
     public void OnQuit()
@@ -115,12 +115,14 @@ public class TitleMenu : MonoBehaviour
     {
         if (starting) return;
         SaveSystem.CurrentSlot = slotId;
-        StartGame();
+        StartGame(false);
     }
 
-    void StartGame()
+    //isNewGame: 새로하기로 만든 파일이면 true. 게임 씬에서 시작 컷신을 재생한다
+    void StartGame(bool isNewGame)
     {
         starting = true;
+        OpeningCutscene.Requested = isNewGame;
         //게임 씬에서 돌아온 경우 GameManager가 남아 있으므로 고른 슬롯의 데이터로 바꿔 끼운다.
         //처음 시작이면 게임 씬의 GameManager가 Awake에서 CurrentSlot을 불러온다.
         if (GameManager.Instance != null) GameManager.Instance.ReloadCurrentSlot();
