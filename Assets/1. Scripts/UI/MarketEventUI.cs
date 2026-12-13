@@ -6,7 +6,7 @@ using UnityEngine.UI;
 //시세 이벤트 창. 지상의 이벤트 표지판(EventSign)을 상호작용하면 열린다.
 //  이벤트 그림(eventImage) + 하단 문구(captionText) + 상승/하락 표시 이미지(priceUpObject / priceDownObject)
 //상승/하락은 이벤트 가격과 BlockCatalog의 기본 가격을 비교해 정한다 (같으면 둘 다 끈다).
-//열려 있는 동안 게임이 멈춘다 (GameManager.SetPaused). E키(Player/Interact) 또는 ESC(Player/Pause)로 닫는다.
+//열려 있는 동안 게임이 멈춘다 (GameManager.SetPaused). E키(Player/Interact), ESC(Player/Pause), 좌클릭(Player/Mine)으로 닫는다.
 //(Canvas 아래 켜져 있는 오브젝트에 붙이고, 창 패널은 평소에 꺼 둔다)
 public class MarketEventUI : MonoBehaviour
 {
@@ -77,7 +77,7 @@ public class MarketEventUI : MonoBehaviour
         if (priceDownObject != null) priceDownObject.SetActive(down);
     }
 
-    //PlayerInput 이벤트: Player/Interact(E), Player/Pause(ESC) 둘 다 여기에 연결한다
+    //PlayerInput 이벤트: Player/Interact(E), Player/Pause(ESC), Player/Mine(좌클릭) 모두 여기에 연결한다
     public void OnCloseInput(InputAction.CallbackContext context)
     {
         if (!context.performed || !IsOpen) return;
