@@ -81,12 +81,14 @@ MonoBehaviour:
     displayName: "\uB2E4\uC774\uB108\uB9C8\uC774\uD2B8 Lv1"
     icon: {fileID: -831449396580748583, guid: c613416689cf7f94ab5dc2ee6f5ef202, type: 3}
     price: 2
-    description: "\uD391!"
+    description: "\uD391!\n\uB108\uBB34 \uAE4A\uC774 \uB4E4\uC5B4\uAC00\uBA74\n\uC548
+      \uD130\uC9C8\uC218\uB3C4...?"
   - id: dynamite_2
     displayName: "\uB2E4\uC774\uB108\uB9C8\uC774\uD2B8 Lv2"
     icon: {fileID: -6358712009512407886, guid: ff365b5fbae53ef4aaccc3e2b84df29b, type: 3}
     price: 15
-    description: "\uD37C\uBC99!"
+    description: "\uD37C\uBC99!\n\uB108\uBB34 \uAE4A\uC774 \uB4E4\uC5B4\uAC00\uBA74\n\uC548
+      \uD130\uC9C8\uC218\uB3C4...?"
   - id: dynamite_3
     displayName: "\uB2E4\uC774\uB108\uB9C8\uC774\uD2B8 Lv3"
     icon: {fileID: -2784297821070109299, guid: 788f3d24cdc4b1248b22775582a8f971, type: 3}
