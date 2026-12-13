@@ -142,7 +142,7 @@ public class PlayerManager : MonoBehaviour
         {
             SetVelocity(inputVec.x * moveSpeed, inputVec.y * moveSpeed);
             climbMove = new Vector2(Mathf.Abs(inputVec.x), Mathf.Abs(inputVec.y));
-            if (climbTime <= 0 && IsGrounded()) ExitClimb(); //바닥에 닿으면 벽타기 종료
+            if (climbTime <= 0 && !IsClimbHeld && IsGrounded()) ExitClimb(); //바닥에 닿으면 벽타기 종료 (스페이스바를 누르고 있는 동안은 유지)
         }
         else if (!isClimb || IsGrounded()) //벽타기 중에는 막힌 칸에 공중으로 파고들지 않도록 바닥에서만 좌우 이동
         {
@@ -160,6 +160,9 @@ public class PlayerManager : MonoBehaviour
 
         if (climbTime > 0) { climbTime -= Time.deltaTime; }
     }
+
+    //벽타기 키(스페이스바)를 누르고 있는지
+    bool IsClimbHeld => climbAction != null && climbAction.IsPressed();
 
     void SetVelocity(float x, float y)
     {
@@ -188,10 +191,12 @@ public class PlayerManager : MonoBehaviour
 
     //PlayerInput 이벤트: Player/Climbing
     //스페이스바를 누르면 방향키 없이 바로 벽타기를 시작한다. 시작하면 위로 뛰어오르는 점프를 먼저 한다.
-    public void ClimbCheck()
+    //벽타기 중(점프 끝난 뒤)에 다시 누르면 벽타기를 해제한다.
+    //Value 타입 액션이라 한 번 누를 때 started·performed가 둘 다 오므로, performed에서만 처리한다 (뗄 때 canceled도 무시)
+    public void ClimbCheck(InputAction.CallbackContext context)
     {
+        if (!context.performed || context.ReadValue<float>() <= 0f) return;
         if (InputLocked || IsThrowing || IsClimbJumping) return;
-        if (climbAction == null || climbAction.ReadValue<float>() <= 0f) return; //뗄 때(canceled)는 무시
         if (backTilemap.WorldToCell(this.transform.position).y > generator.TopCellY) return; //지상(맵 최상단 위)에서는 벽타기를 시작할 수 없다
         if (!isClimb)
         {
@@ -202,6 +207,10 @@ public class PlayerManager : MonoBehaviour
             rigid.linearVelocity = Vector2.zero; //낙하 중에 시작해도 남은 속도로 흘러가지 않게
             Debug.Log("[플레이어] 벽타기 시작");
             BeginClimbJump();
+        }
+        else
+        {
+            ExitClimb(); //벽타기 중 다시 누르면 (공중이어도) 벽타기 해제 → 중력으로 떨어진다
         }
     }
 
