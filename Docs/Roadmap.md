@@ -15,7 +15,7 @@
 - [x] 채굴 균열 애니메이션
 - [ ] 블록 파괴 파티클 (`Effect` 프리팹, 코드 완료 · 씬 연결/테스트 필요). 층별 기본 흙 스프라이트로 그림 교체 (2026-12-11, 코드 완료 · 플레이 테스트 전)
 - [x] 깊이/구역 판정 (광산 진입, 상단 4칸 귀환 구역)
-- [x] 정산 화면 흐름 (`SettlementUI`): "정산 중" 문구(`settlingObject`)를 2초(`settlingSeconds`) 보여 준 뒤 끄고, 오늘 획득 금액이 있으면 정산 화면(`resultScreen`), 없으면 빈 화면(`emptyScreen`)을 켠다. 넘어가기를 누르면 켰던 오브젝트(문구·화면·버튼)를 끄고 다음으로. 패널은 씬 재로드로 사라진다. (2026-12-11부터 암전·까마귀가 정산보다 먼저 재생되고, 검은 화면이 정산·상점 뒤에 남는다) 넘어가기 버튼은 평소 꺼 두고 화면이 켜질 때 함께 켠다. 정산 화면의 "저장 중"과 `emptyMessage`는 삭제. MainScene 연결 완료
+- [x] 정산 화면 흐름 (`SettlementUI`): "정산 중" 문구(`settlingObject`)를 2초(`settlingSeconds`) 보여 준 뒤 끄고, 오늘 획득 금액이 있으면 정산 화면(`resultScreen`), 없으면 빈 화면(`emptyScreen`)을 켠다. 넘어가기를 누르면 켰던 오브젝트(문구·화면·버튼)를 끄고 다음으로. 패널은 씬 재로드로 사라진다. (2026-12-11부터 암전·까마귀가 정산보다 먼저 재생되고, 검은 화면이 정산·상점 뒤에 남는다) 넘어가기 버튼은 평소 꺼 두고 화면이 켜질 때 함께 켠다. 정산 화면의 "저장 중"과 `emptyMessage`는 삭제. MainScene 연결 완료. 지하 상단 4칸 이내에서 랜턴이 꺼져 귀환한 날은 "정산 중" 문구 대신 "휴, 겨우 빠져나왔다!" (`GameManager.EndDay(zone, lanternOut)` → `SettlementUI.Show(..., escapedNearSurface)`, 같은 TMP `settlingText` 재활용. 2026-12-13, 씬 연결 필요)
 - [ ] 사운드 (`AudioManager`, 싱글톤 + DontDestroyOnLoad): 기본 BGM(일차가 바뀌어도 끊기지 않음), 걷기·벽타기(움직이는 동안 반복, `PlayerManager.IsWalking`/`IsClimbMoving`), 광석 깨기(`MiningController.OnBlockBroken`, 다이너마이트로 부서진 블록은 제외), 다이너마이트 폭발(`DynamiteThrower.OnExploded`, 단계별 크기 `explosionVolumes`), 버튼 클릭(씬의 모든 Button + 상점 칸은 `RegisterButtons`), 까마귀 울음(`BlackoutFader.OnCrowSpawned`). 소리·크기는 인스펙터에서 교체. 코드 완료 · `AudioManager` 프리팹 StartScene·MainScene 배치 완료. **미완성: 소리 파일 미연결** (프리팹 인스펙터에 클립을 넣은 뒤 테스트 필요)
 - [x] 카메라 경계 교체 (`CameraBoundsSwitcher`: `ZoneDetector.OnInMineChanged`를 받아 `CinemachineConfiner2D`의 경계를 지상용/광산용 콜라이더로 바꿈. 지상에서는 지상만, 광산 안에서는 광산만 보임. MainScene에 지상/광산 경계 콜라이더 제작·연결 완료)
 - [x] 랜턴 (동굴로 광산에 입장한 뒤 10초/칸 감소) + UI

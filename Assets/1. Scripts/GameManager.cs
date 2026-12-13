@@ -77,12 +77,13 @@ public class GameManager : MonoBehaviour
 
     //일차 종료. 랜턴이 모두 떨어졌을 때와 침대에서 잠들 때 호출된다.
     //지하에서 랜턴이 꺼지면(조난) 하루를 바로 끝내지 않고 구조 → 지상에서 다시 진행한다. 침대에서 자야 하루가 끝난다.
-    public void EndDay(Zone zoneAtEnd)
+    //lanternOut: 랜턴 소진으로 끝났는지. 랜턴은 광산 안에서만 닳으므로, 랜턴 소진 + 지상 판정 = 지하 상단 몇 줄 이내에서 겨우 귀환한 경우.
+    public void EndDay(Zone zoneAtEnd, bool lanternOut = false)
     {
         if (State != GameState.Playing) return; //중복 호출 방지
         State = GameState.Ending;
         if (zoneAtEnd != Zone.Surface) StartCoroutine(RescueRoutine());
-        else StartCoroutine(EndDayRoutine());
+        else StartCoroutine(EndDayRoutine(lanternOut));
     }
 
     //조난 구조: 광물 절반 손실 → 암전(까마귀 없음) → 구조 청구서 팝업(구출비용 + 사라진 광물) → 넘어가기
@@ -158,9 +159,9 @@ public class GameManager : MonoBehaviour
         return cost;
     }
 
-    IEnumerator EndDayRoutine()
+    IEnumerator EndDayRoutine(bool escapedNearSurface)
     {
-        Debug.Log($"[{Day}일차 종료]{(RescuedToday ? " (조난 구조된 날)" : "")}");
+        Debug.Log($"[{Day}일차 종료]{(RescuedToday ? " (조난 구조된 날)" : "")}{(escapedNearSurface ? " (지하 상단에서 랜턴 소진, 귀환 처리)" : "")}");
 
         //정산 금액 계산 (밤 흐름: 암전 → 정산 → 상점 → 저장 → 재로드). 획득액으로 까마귀 여부를 정하므로 암전보다 먼저 계산만 한다.
         //조난한 날은 광물이 이미 절반으로 줄었고 구출비용도 이미 빠져 있다 (RescueRoutine).
@@ -173,7 +174,7 @@ public class GameManager : MonoBehaviour
 
         //정산 화면. 씬에 없으면 화면 없이 바로 처리한다.
         SettlementUI settlementUI = FindAnyObjectByType<SettlementUI>(FindObjectsInactive.Include);
-        if (settlementUI != null) yield return settlementUI.Show(report, Data.money);
+        if (settlementUI != null) yield return settlementUI.Show(report, Data.money, escapedNearSurface);
         Settlement.Apply(Data, report);
 
         //인터넷 상점 (밤 흐름: 정산 → 상점 → 저장). 산 물건은 배송 대기 목록에 들어가 다음 날 시작 때 지급된다.

@@ -56,7 +56,7 @@ public class LanternManager : MonoBehaviour
         if (Remaining <= 0f)
         {
             emptied = true;
-            if (GameManager.Instance != null) GameManager.Instance.EndDay(zone.Zone);
+            if (GameManager.Instance != null) GameManager.Instance.EndDay(zone.Zone, true);
             else Debug.LogWarning("[랜턴] GameManager가 씬에 없어 일차 종료를 처리하지 못했습니다.");
         }
     }

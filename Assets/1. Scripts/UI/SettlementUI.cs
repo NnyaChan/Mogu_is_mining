@@ -6,6 +6,7 @@ using UnityEngine.UI;
 
 //핸드폰 정산 화면. 흐름:
 //  패널 켜기 → "정산 중" 문구(settlingObject)를 settlingSeconds초 보여 준 뒤 끄기
+//    (지하 상단에서 랜턴이 꺼져 귀환한 날은 같은 TMP(settlingText)에 escapedSettlingText를 넣어 보여 준다)
 //  → 오늘 획득 금액이 있으면 정산 화면(resultScreen), 없으면 빈 화면(emptyScreen)을 켜기
 //  → 넘어가기 버튼을 누르면 켰던 오브젝트를 모두 끄고 다음(상점 → 저장 → 암전 → 까마귀)으로 넘어간다.
 //  패널은 끄지 않고 남겨 두어 암전·까마귀가 패널 위로 지나간다. 다음 일차는 씬 재로드로 패널이 꺼진 채 시작한다.
@@ -18,6 +19,8 @@ public class SettlementUI : MonoBehaviour
     [SerializeField] GameObject panel;                 //정산 화면 전체 (평소엔 꺼 둠)
     [SerializeField] GameObject settlingObject;        //선택: "정산 중" 문구 (평소엔 꺼 둠)
     [SerializeField] float settlingSeconds = 2f;       //"정산 중" 문구를 보여 주는 시간
+    [SerializeField] TMP_Text settlingText;            //선택: settlingObject 아래의 문구 TMP. 지하 상단에서 랜턴이 꺼져 귀환한 날은 문구를 바꾼다
+    [SerializeField] string escapedSettlingText = "휴, 겨우 빠져나왔다!"; //지하 상단 귀환 때 settlingText에 넣을 문구
     [SerializeField] GameObject resultScreen;          //선택: 획득 금액이 있을 때 켜는 정산 화면 (광물 목록, 합계)
     [SerializeField] GameObject emptyScreen;           //선택: 획득 금액이 없을 때 켜는 화면
 
@@ -38,9 +41,11 @@ public class SettlementUI : MonoBehaviour
     [SerializeField] ScrollRect scrollRect;            //선택: 열 때 스크롤을 맨 위로 되돌린다
 
     bool confirmed;
+    string defaultSettlingText; //인스펙터에서 입력해 둔 평소 문구 ("기다려봐!! 정산중....")
 
     void Awake()
     {
+        if (settlingText != null) defaultSettlingText = settlingText.text;
         //씬에 견본으로 놓아 둔 칸이 첫 프레임에 보이지 않도록 미리 비운다
         ClearSlots();
         HideAll();
@@ -48,7 +53,8 @@ public class SettlementUI : MonoBehaviour
 
     //"정산 중" → 정산 화면/빈 화면 → 넘어가기 버튼이 눌릴 때까지 기다린 뒤 화면을 닫는다.
     //(GameManager의 코루틴에서 yield return으로 사용)
-    public IEnumerator Show(SettlementReport report, int moneyBefore)
+    //escapedNearSurface: 지하 상단(귀환 가능 구역)에서 랜턴이 꺼져 귀환 처리된 날. "정산 중" 문구 대신 escapedSettlingText를 보여 준다.
+    public IEnumerator Show(SettlementReport report, int moneyBefore, bool escapedNearSurface = false)
     {
         //panel/넘어가기 버튼이 없으면 기다릴 방법이 없어 일차 종료가 멈추므로, 화면 없이 넘어간다.
         if (panel == null || nextButton == null)
@@ -67,6 +73,12 @@ public class SettlementUI : MonoBehaviour
         //"정산 중" 문구
         if (settlingObject != null)
         {
+            if (settlingText != null)
+            {
+                if (defaultSettlingText == null) defaultSettlingText = settlingText.text; //Awake 전에 불린 경우 대비
+                settlingText.text = escapedNearSurface ? escapedSettlingText : defaultSettlingText;
+            }
+            else if (escapedNearSurface) Debug.LogWarning("[정산] settlingText가 연결되지 않아 귀환 문구를 표시하지 못합니다.");
             settlingObject.SetActive(true);
             yield return new WaitForSecondsRealtime(settlingSeconds);
             settlingObject.SetActive(false);
