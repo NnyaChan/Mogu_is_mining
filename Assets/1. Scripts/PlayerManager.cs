@@ -124,6 +124,10 @@ public class PlayerManager : MonoBehaviour
 
         if (InputLocked || IsThrowing) //일차 종료 연출 중, 다이너마이트 던지는 중
         {
+            //잠긴 동안(조난 구조·설정 창·컷신 등)에는 Move 이벤트를 받지 않으므로, 잠기기 전 방향키 입력을 지운다.
+            //지우지 않으면 잠긴 사이 키를 떼도(canceled 무시) 풀린 뒤 누르지 않은 방향으로 계속 움직인다.
+            //풀린 뒤에는 방향키를 새로 눌러야 움직인다. (던지는 중에는 입력을 기억해 끝나면 바로 움직이므로 지우지 않는다)
+            if (InputLocked) inputVec = Vector2.zero;
             SetVelocity(0f, isClimb ? 0f : rigid.linearVelocity.y); //좌우로 미끄러지지 않게 멈춤 (낙하 중이면 중력은 유지)
             UpdateAnimation(false, Vector2.zero); //이동·채굴 파라미터를 끈다 (던지기 상태는 전환이 없어 영향 없음)
             return;
