@@ -46,6 +46,15 @@ public class SettlementSlotUI : MonoBehaviour
         if (countText != null) countText.text = count;
     }
 
+    //아이콘만 바꾼다 (구조 청구서 팝업의 구출비용 칸에 골드 아이콘). icon이 없으면 아이콘 자리를 숨긴다
+    public void SetIcon(Sprite icon)
+    {
+        if (iconImage == null) return;
+        iconImage.sprite = icon;
+        iconImage.enabled = icon != null;
+        iconImage.preserveAspect = true;
+    }
+
     //목록 맨 위 총 골드 칸. gold: 오늘 번 골드 합계, icon: 없으면 아이콘 자리를 숨긴다
     public void SetupTotal(int gold, Sprite icon)
     {

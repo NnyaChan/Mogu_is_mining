@@ -15,6 +15,7 @@ public class RescuePopupUI : MonoBehaviour
 
     [Header("목록")]
     [SerializeField] SettlementSlotUI costSlot;    //씬에 미리 배치한 구출비용 칸 (Content 안에 두면 맨 위에 고정)
+    [SerializeField] Sprite goldIcon;              //구출비용 칸 아이콘 (정산 화면의 총 골드 아이콘과 같은 것). 비워 두면 씬에 놓아 둔 아이콘을 그대로 쓴다
     [SerializeField] SettlementSlotUI slotPrefab;  //사라진 광물 한 칸 프리팹 (정산 화면과 같은 슬롯 프리팹을 써도 된다)
     [SerializeField] Transform content;            //Scroll View의 Content
     [SerializeField] ScrollRect scrollRect;        //선택: 열 때 스크롤을 맨 위로 되돌린다
@@ -76,6 +77,7 @@ public class RescuePopupUI : MonoBehaviour
         else if (costSlot != null)
         {
             costSlot.SetTexts(costName, string.Format(costFormat, rescueCost));
+            if (goldIcon != null) costSlot.SetIcon(goldIcon);
             if (costSlot.transform.parent == content) costSlot.transform.SetAsFirstSibling();
         }
         else Debug.LogWarning("[조난] costSlot이 연결되지 않아 구출비용 칸을 표시하지 않습니다.");
