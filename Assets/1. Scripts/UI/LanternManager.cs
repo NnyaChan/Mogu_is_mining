@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 //랜턴 = 하루의 시간. 동굴로 광산에 들어가 있을 때(ZoneDetector.InMine)만 줄어들고, 0이 되면 일차가 종료된다.
+//1일차 튜토리얼(TutorialManager.IsActive)이 진행되는 동안에는 줄어들지 않는다.
 //랜턴 칸 UI도 함께 관리한다. 칸 하나 프리팹을 칸 수만큼 복제해서 만들고, 남은 칸 수만큼만 보이게 한다.
 public class LanternManager : MonoBehaviour
 {
@@ -21,6 +22,7 @@ public class LanternManager : MonoBehaviour
     public bool Frozen { get; set; } //디버그용: true면 광산 안에서도 닳지 않는다 (DebugMode에서 조정)
     public event Action<int> OnSegmentsChanged; //남은 칸 수가 바뀔 때 (인자: 남은 칸 수)
 
+    TutorialManager tutorial;
     int lastSegments;
     bool emptied;
     Image[] cells; //생성된 칸 UI
@@ -28,6 +30,7 @@ public class LanternManager : MonoBehaviour
     void Awake()
     {
         if (zone == null) zone = FindAnyObjectByType<ZoneDetector>();
+        tutorial = FindAnyObjectByType<TutorialManager>(); //없으면 튜토리얼 정지 없이 평소대로 닳는다
         Remaining = dayDuration;
         lastSegments = segments;
         Debug.Log($"[랜턴] {segments}칸 / {dayDuration}초");
@@ -45,6 +48,7 @@ public class LanternManager : MonoBehaviour
         if (GameManager.Instance != null && !GameManager.Instance.IsPlaying) return;
         if (!zone.InMine) return; //광산 밖에서는 닳지 않음
         if (Frozen) return;
+        if (tutorial != null && tutorial.IsActive) return; //튜토리얼 중에는 닳지 않음
 
         Remaining = Mathf.Max(0f, Remaining - Time.deltaTime);
         RefreshSegments();

@@ -7,6 +7,16 @@ public class Bed : Interactable
 {
     [SerializeField] Transform wakeUpPoint; //새 하루 시작 시 플레이어가 나타날 위치. 비우면 씬에 배치된 플레이어 위치 그대로 시작
 
+    TutorialManager tutorial;
+
+    //튜토리얼 중 광산에 처음 들어가기 전에는 잘 수 없다 (E키 안내도 뜨지 않는다)
+    public override bool CanInteract => tutorial == null || !tutorial.BlocksBed;
+
+    void Awake()
+    {
+        tutorial = FindAnyObjectByType<TutorialManager>();
+    }
+
     void Start()
     {
         if (wakeUpPoint == null) return;

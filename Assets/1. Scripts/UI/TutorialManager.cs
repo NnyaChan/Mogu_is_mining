@@ -3,8 +3,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 //1일차 튜토리얼. 단계마다 안내 오브젝트를 켜고 끄고 가이드창 문구를 바꾼다. (MainScene에 하나 둔다)
-//흐름: 이동 안내 → 광산 입장 → 땅 파기 → 3칸 내려감 → 벽타기 → 벽에 붙음 → 아이템 안내(가이드창 이동) → 인벤토리 클릭
+//흐름: 이동 안내 → 광산 입장 → 땅 파기 → 3칸 내려감 → 벽타기 → 벽에 붙음 → 아이템 안내(가이드창 이동) → 클릭
 //      → 랜턴 안내(가이드창 원래 위치) → 클릭 → 침대 안내(가이드창 가운데) → 클릭 → 끝
+//새 파일로 시작해 시작 컷신(OpeningCutscene)이 재생되면 컷신이 끝난 뒤 시작한다.
 //단계는 앞으로만 간다. 2일차부터는 안내 오브젝트를 모두 끄고 아무것도 하지 않는다. (세이브에 따로 저장하지 않음)
 //클릭은 PlayerInput의 Player/Mine 이벤트에 OnClick을 연결해 받는다 (TileBreaker.Mine과 함께).
 public class TutorialManager : MonoBehaviour
@@ -38,7 +39,7 @@ public class TutorialManager : MonoBehaviour
 
     ZoneDetector zone;
     PlayerManager player;
-    InventoryUI inventoryUI;
+    OpeningCutscene opening; //시작 컷신 (없으면 바로 시작)
 
     Step step = Step.Done;
     bool active; //1일차 튜토리얼 진행 중
@@ -52,14 +53,19 @@ public class TutorialManager : MonoBehaviour
         (active && (step == Step.Item || step == Step.Lantern || step == Step.Bed))
         || Time.frameCount == lastClickAdvanceFrame;
 
+    //튜토리얼 진행 중(시작 ~ 침대 안내 클릭)에는 랜턴이 닳지 않는다 (LanternManager가 읽는다)
+    public bool IsActive => active;
+
+    //1일차에 광산에 처음 들어가기 전(이동 안내 단계)에는 침대를 쓸 수 없다 (Bed가 읽는다)
+    public bool BlocksBed => active && step == Step.Move;
+
     void Awake()
     {
         zone = FindAnyObjectByType<ZoneDetector>();
         player = FindAnyObjectByType<PlayerManager>();
-        inventoryUI = FindAnyObjectByType<InventoryUI>();
+        opening = FindAnyObjectByType<OpeningCutscene>();
         if (zone == null) Debug.LogWarning("[튜토리얼] 씬에 ZoneDetector가 없어 광산 입장·깊이를 알 수 없습니다.");
         if (player == null) Debug.LogWarning("[튜토리얼] 씬에 PlayerManager가 없어 벽타기를 알 수 없습니다.");
-        if (inventoryUI == null) Debug.LogWarning("[튜토리얼] 씬에 InventoryUI가 없어 인벤토리 클릭을 알 수 없습니다.");
     }
 
     void OnEnable()
@@ -70,13 +76,21 @@ public class TutorialManager : MonoBehaviour
     void OnDisable()
     {
         if (zone != null) zone.OnInMineChanged -= OnInMineChanged;
+        if (opening != null) opening.OnFinished -= Begin;
     }
 
     void Start()
     {
         HideAll();
         if (guideWindow != null) guideHomePosition = guideWindow.transform.position;
-        active =GameManager.Instance != null && GameManager.Instance.Day == 1;
+
+        if (opening != null && opening.IsActive) opening.OnFinished += Begin; //컷신이 끝나면 시작
+        else Begin();
+    }
+
+    void Begin()
+    {
+        active = GameManager.Instance != null && GameManager.Instance.Day == 1;
         if (active) Enter(Step.Move);
     }
 
@@ -110,7 +124,7 @@ public class TutorialManager : MonoBehaviour
         switch (step)
         {
             case Step.Item:
-                if (inventoryUI != null && inventoryUI.IsPointerOver) AdvanceByClick(Step.Lantern);
+                AdvanceByClick(Step.Lantern); //어디를 눌러도 넘어간다
                 break;
             case Step.Lantern:
                 AdvanceByClick(Step.Bed);
