@@ -10,6 +10,8 @@ public class PlayerAnimation : MonoBehaviour
     [SerializeField] GameObject frontModel; //지상용(앞모습) 모델. Animator 컨트롤러: Mole_Front
     [SerializeField] GameObject backModel;  //벽타기용(뒷모습) 모델. Animator 컨트롤러: Mole_Back
     [SerializeField] bool facesLeftByDefault = true; //모델이 기본으로 왼쪽을 보고 있는지 (좌우가 반대로 나오면 체크 해제)
+    [Tooltip("벽타기 던지기(Back_Throw)를 재생하는 동안만 뒷모습 모델의 좌우를 뒤집는다. 던지는 방향이 반대로 나오면 이 값을 바꾼다")]
+    [SerializeField] bool flipBackThrow = true; //Back_Throw 클립은 다른 뒷모습 클립과 좌우가 반대로 보여 던지는 동안만 뒤집는다
 
     //손에 든 도구. 곡괭이 단계가 바뀌면 ItemCatalog.pickaxeSprites의 스프라이트로 바뀐다. 비워 두면 각 모델 아래에서 이름이 "Weapon"인 오브젝트를 찾는다
     [Header("손에 든 도구 (비우면 모델 아래 'Weapon' 오브젝트 자동 검색)")]
@@ -90,6 +92,7 @@ public class PlayerAnimation : MonoBehaviour
 
     bool isClimb = false;  //지금 뒷모습(벽타기) 모델이 켜져 있는지
     bool isFliped = false; //true면 오른쪽을 보는 중
+    bool backThrowFlipped = false; //벽타기 던지기 중이라 뒷모습 모델을 평소와 반대로 뒤집어 둔 상태인지
 
     //지금 반복 재생 중인 채굴 애니메이션 (한 번 끝날 때마다 처음부터 다시 재생)
     Animator mineAnimator;
@@ -250,6 +253,7 @@ public class PlayerAnimation : MonoBehaviour
     {
         isClimb = climbing;
         loopAnimator = null; //꺼지는 모델의 마법봉·빠른 채굴 애니메이션은 더 챙기지 않는다
+        SetBackThrowFlip(false); //던지는 도중 순간이동(구조 등)으로 모델이 바뀌는 경우
         if (frontModel == null || backModel == null) return;
         frontModel.SetActive(!climbing);
         backModel.SetActive(climbing);
@@ -322,7 +326,15 @@ public class PlayerAnimation : MonoBehaviour
     {
         float sign = (isFliped == facesLeftByDefault) ? -1f : 1f;
         FlipModel(frontModel, sign);
-        FlipModel(backModel, -sign); //뒷모습 모델은 앞모습과 기본 방향이 반대라 반대로 뒤집는다
+        FlipModel(backModel, backThrowFlipped ? sign : -sign); //뒷모습 모델은 앞모습과 기본 방향이 반대라 반대로 뒤집는다 (벽타기 던지기 중에는 다시 반대로)
+    }
+
+    //벽타기 던지기 동안만 뒷모습 모델의 좌우를 뒤집는다. 바라보는 방향(isFliped)은 그대로라 끝나면 원래 방향으로 돌아온다.
+    void SetBackThrowFlip(bool flipped)
+    {
+        if (backThrowFlipped == flipped) return;
+        backThrowFlipped = flipped;
+        ApplyFlip();
     }
 
     static void FlipModel(GameObject model, float sign)
@@ -567,6 +579,7 @@ public class PlayerAnimation : MonoBehaviour
             Debug.LogWarning($"[플레이어] {animator.runtimeAnimatorController.name} 컨트롤러에 던지기 상태({state})가 없습니다.");
             return 0f;
         }
+        SetBackThrowFlip(isClimb && flipBackThrow);
         animator.SetBool(IsMiningHash, false);
         animator.Play(stateHash, 0, 0f);
         return FindClipLength(animator, state);
@@ -576,6 +589,7 @@ public class PlayerAnimation : MonoBehaviour
     public void PlayIdle()
     {
         trackingDynamite = false; //던지기가 끝났다 (대기 자세로 돌아가며 이미지 위치가 바뀌기 전에 기록 중지)
+        SetBackThrowFlip(false);
         Animator animator = ActiveAnimator;
         int idleHash = Animator.StringToHash(isClimb ? BackIdleName : FrontIdleName);
         if (animator != null && animator.isActiveAndEnabled && animator.HasState(0, idleHash)) animator.Play(idleHash, 0, 0f);
