@@ -12,7 +12,8 @@ using UnityEngine.UI;
 public class SaveNamePopup : MonoBehaviour
 {
     [SerializeField] GameObject panel;           //입력 창 전체. 비워두면 이 오브젝트를 켜고 끈다
-    [SerializeField] TMP_InputField nameInput;   //이름 입력칸. 글자 수 제한은 InputField의 Character Limit에서
+    [SerializeField] TMP_InputField nameInput;   //이름 입력칸. 글자 수 제한은 아래 maxNameLength가 덮어쓴다
+    [SerializeField, Min(1)] int maxNameLength = 12; //파일 이름 최대 글자 수 (띄어쓰기 포함)
     [SerializeField] Button confirmButton;       //확인: 이 이름으로 새 게임 시작
     [SerializeField] Button cancelButton;        //선택: 취소 (창만 닫는다)
     [FormerlySerializedAs("defaultNameText")]
@@ -32,6 +33,8 @@ public class SaveNamePopup : MonoBehaviour
         if (cancelButton != null) cancelButton.onClick.AddListener(Close);
         if (nameInput != null) nameInput.onSubmit.AddListener(_ => Confirm()); //Enter로도 확인
         else Debug.LogWarning("[세이브 이름] 이름 입력칸(TMP_InputField)이 연결되지 않았습니다. 기본 이름으로 시작됩니다.");
+
+        if (nameInput != null) nameInput.characterLimit = maxNameLength;
 
         //TMP_InputField는 Text Component가 없으면 키 입력을 받지 않는다 (입력해도 text가 계속 비어 있음)
         if (nameInput != null && nameInput.textComponent == null)
@@ -53,7 +56,10 @@ public class SaveNamePopup : MonoBehaviour
     {
         if (nameDisplayText == null || nameInput == null || onConfirm == null) return;
         string typed = nameInput.textComponent != null ? nameInput.textComponent.text : nameInput.text;
-        ShowName(typed.Replace("​", "")); //TMP가 빈 입력칸에 넣는 폭 0 문자 제거
+        typed = typed.Replace("​", ""); //TMP가 빈 입력칸에 넣는 폭 0 문자 제거
+        //제한까지 채운 뒤에도 조합 중인 한글은 화면에 그려지므로, 실제로 저장될 길이까지만 표시한다
+        if (typed.Length > maxNameLength) typed = typed.Substring(0, maxNameLength);
+        ShowName(typed);
     }
 
     //창을 연다. 확인하면 onConfirm(입력한 이름)을 부른다. 빈 문자열이면 기본 이름.
