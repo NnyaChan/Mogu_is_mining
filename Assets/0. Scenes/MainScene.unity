@@ -6663,7 +6663,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -630.8, y: 249.71}
+  m_AnchoredPosition: {x: -597, y: 235.92}
   m_SizeDelta: {x: 312.3294, y: 78.0824}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &935953950
@@ -6694,7 +6694,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uBCF4\uC720 \uACE8\uB4DC"
+  m_text: 0G
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3a751703851306d49816a025a7151e48, type: 2}
   m_sharedMaterial: {fileID: 5763956132829321263, guid: 3a751703851306d49816a025a7151e48, type: 2}
@@ -11963,8 +11963,8 @@ Transform:
   - {fileID: 1388205594}
   - {fileID: 2018961486}
   - {fileID: 586411570336937234}
-  - {fileID: 1137795491}
   - {fileID: 8412381774444633599}
+  - {fileID: 1137795491}
   - {fileID: 481481500}
   m_Father: {fileID: 1385329542}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -13160,7 +13160,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ShopUI
   panel: {fileID: 67209477}
   moneyText: {fileID: 935953951}
-  moneyFormat: "\uBCF4\uC720 \uACE8\uB4DC\\n {0}G"
+  moneyFormat: '{0}G'
   slotPrefab: {fileID: 5749409542920443673, guid: 6712852125e9c8a40bd3e27f4a7dee4c, type: 3}
   content: {fileID: 2426364089019404705}
   nextButton: {fileID: 8634103921176367769}
@@ -14919,7 +14919,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 20
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 173518158297177707, guid: 653c2297574347f459d3575ca81dd1c1, type: 3}
+  m_Sprite: {fileID: 8720228734887316455, guid: 37c0aaa0175a66b42a3d87996377de60, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -19975,28 +19975,6 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
---- !u!95 &1422061232529437130
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7147724287631599466}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 52523d78e0a757347ad9647b5f534a9c, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!4 &1432010114796558521
 Transform:
   m_ObjectHideFlags: 0
@@ -27590,7 +27568,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 7
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 173518158297177707, guid: 653c2297574347f459d3575ca81dd1c1, type: 3}
+  m_Sprite: {fileID: 8720228734887316455, guid: 37c0aaa0175a66b42a3d87996377de60, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -34634,28 +34612,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!95 &4430346129946240024
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5617743708663001784}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 52523d78e0a757347ad9647b5f534a9c, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!1001 &4436267103993448781
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -45288,7 +45244,6 @@ GameObject:
   m_Component:
   - component: {fileID: 586411570336937234}
   - component: {fileID: 3365646917838295439}
-  - component: {fileID: 4430346129946240024}
   m_Layer: 0
   m_Name: Mouse
   m_TagString: Untagged
@@ -50258,7 +50213,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2802566397671055552}
   - component: {fileID: 32303064012440669}
-  - component: {fileID: 1422061232529437130}
   m_Layer: 0
   m_Name: Mouse
   m_TagString: Untagged
