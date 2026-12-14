@@ -65,7 +65,7 @@ AnimationClip:
         inWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334}
         outWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334}
       - serializedVersion: 3
-        time: 25.041666
+        time: 21.041666
         value: {x: 1, y: 1, z: 1}
         inSlope: {x: Infinity, y: Infinity, z: Infinity}
         outSlope: {x: Infinity, y: Infinity, z: Infinity}
@@ -732,7 +732,7 @@ AnimationClip:
         inWeight: 0.33333334
         outWeight: 0.33333334
       - serializedVersion: 3
-        time: 25.041666
+        time: 21.041666
         value: 0
         inSlope: Infinity
         outSlope: Infinity
@@ -1313,7 +1313,7 @@ AnimationClip:
       value: {fileID: 3486341976422842525, guid: 0b5ad913259d5534cbf472ef98716dd5, type: 3}
     - time: 18.208334
       value: {fileID: 3647930411197380181, guid: 0b5ad913259d5534cbf472ef98716dd5, type: 3}
-    - time: 25.041666
+    - time: 21.041666
       value: {fileID: 3647930411197380181, guid: 0b5ad913259d5534cbf472ef98716dd5, type: 3}
     attribute: m_Sprite
     path: Image/Image (1)
@@ -1752,7 +1752,7 @@ AnimationClip:
     m_AdditiveReferencePoseClip: {fileID: 0}
     m_AdditiveReferencePoseTime: 0
     m_StartTime: 0
-    m_StopTime: 25.083332
+    m_StopTime: 21.083332
     m_OrientationOffsetY: 0
     m_Level: 0
     m_CycleOffset: 0
@@ -2295,7 +2295,7 @@ AnimationClip:
         inWeight: 0.33333334
         outWeight: 0.33333334
       - serializedVersion: 3
-        time: 25.041666
+        time: 21.041666
         value: 0
         inSlope: Infinity
         outSlope: Infinity
@@ -2361,7 +2361,7 @@ AnimationClip:
         inWeight: 0.33333334
         outWeight: 0.33333334
       - serializedVersion: 3
-        time: 25.041666
+        time: 21.041666
         value: 1
         inSlope: Infinity
         outSlope: Infinity
@@ -2427,7 +2427,7 @@ AnimationClip:
         inWeight: 0.33333334
         outWeight: 0.33333334
       - serializedVersion: 3
-        time: 25.041666
+        time: 21.041666
         value: 1
         inSlope: Infinity
         outSlope: Infinity
@@ -2493,7 +2493,7 @@ AnimationClip:
         inWeight: 0.33333334
         outWeight: 0.33333334
       - serializedVersion: 3
-        time: 25.041666
+        time: 21.041666
         value: 1
         inSlope: Infinity
         outSlope: Infinity
