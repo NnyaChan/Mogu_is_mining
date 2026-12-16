@@ -34,6 +34,11 @@ public class DebugMode : MonoBehaviour
 
     void Awake()
     {
+#if !UNITY_EDITOR
+        //빌드에서는 디버그 모드를 쓰지 않는다. 씬에 체크된 채로 저장돼 있어도 꺼서, 저장이 save_debug.json으로 빠지지 않게 한다.
+        debugMode = false;
+        enabled = false;
+#else
         lantern = FindAnyObjectByType<LanternManager>();
         inventory = FindAnyObjectByType<Inventory>();
 
@@ -43,6 +48,7 @@ public class DebugMode : MonoBehaviour
             debugMode = true;
             Debug.Log("[디버그] 게임 씬을 바로 실행해 디버그 모드를 켭니다.");
         }
+#endif
     }
 
     void Update()

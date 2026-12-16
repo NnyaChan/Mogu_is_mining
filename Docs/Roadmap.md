@@ -8,7 +8,7 @@
 - [ ] 흙 바리에이션 (`FloorData.soilTiles`): 광물을 깔고 남은 칸을 흙 종류 수로 똑같이 나눠 섞어 깖. 코드 완료, 에셋 연결·플레이 테스트 대기 (비어 있으면 기존 `soilTile` 하나로 채움). `BlockCatalog` 타일 등록도 종류별 칸(`soilTiles`, `stoneTiles` …)으로 나눔 → 다시 연결 필요
 - [x] 블록 테두리 (`Map/BlockOutline`): 남은 블록(흙·광물) 덩어리 바깥에 두르는 테두리(블록과 맞닿은 빈 칸 쪽에 깖. 안쪽을 깎는 방식을 거쳐 바깥 방식으로 확정). 0.5칸 LineMap에 한 칸 = 사분면 4칸으로 깔고, 블록이 깨지면 주변 3x3만 다시 계산. 층별 타일은 `FloorData.outline`. 씬 연결·테스트 완료. 층별 타일은 1~2층만 연결 (→ 아래 "정리 필요")
 - [x] 플레이어 좌우 이동, 벽타기(스페이스바, 파낸 공간 안에서만)
-- [x] 벽타기 시작 점프 (스페이스바만 눌러 시작, `Back_Jump` 제자리 클립 + 코드 이동(`FixedUpdate`), 높이 `climbJumpHeight`·곡선 `climbJumpCurve`, 점프 중 이동·채굴·E키·다이너마이트 불가. 플레이 테스트 완료)
+- [x] 벽타기 시작 점프 (스페이스바만 눌러 시작, `Back_Jump` 제자리 클립 + 코드 이동(`FixedUpdate`), 높이 `climbJumpHeight`·곡선 `climbJumpCurve`, 점프 중 이동·채굴·E키·다이너마이트 불가. 플레이 테스트 완료). 벽타기 시작은 발이 땅에 닿아 있을 때만 (2026-12-16, 테스트 대기)
 - [x] 마우스 8방향 조준 + 포인터
 - [x] 누르고 있기 채굴, 곡괭이 단계별 채굴 시간표 (BlockCatalog)
 - [ ] 흙 채굴 시간을 층별 → 1층 기준값 전체 적용으로 변경 (`BlockCatalog.GetMiningTime`, 2026-12-10). 곡괭이 단계별 층 제한은 유지 (`soilTimes`의 -1 칸 = 그 층의 흙·광물 채굴 불가, 예전 시트 기준). 플레이 테스트 전
@@ -30,6 +30,7 @@
 - [x] 광물 정산 (`BlockCatalog` 에셋의 가격표, `Settlement` 계산, `SettlementUI` 정산 화면 + `SettlementSlotUI` 광물 한 칸 프리팹을 스크롤 목록으로 표시, 아이콘은 `BlockCatalog.mineralIcons`, 넘어가기 버튼). 일차 종료 시 정산 → 소지금 반영 → 광물 목록 비움 → 저장 → 암전. 정산 화면이 씬에 없으면 자동 정산. 정산·암전 중에는 캐릭터 이동/방향 전환/벽타기 입력이 멈추고 조준 포인터가 숨겨진다
 - [x] 세이브 슬롯 + 시작 화면 (`UI/TitleMenu`, `UI/SaveSlotList`, `UI/SaveSlotUI`, `UI/SaveNamePopup`): `StartScene`에서 이어하기(슬롯 목록에서 선택)/새로하기(이름 입력 창 → 새 슬롯, 빈 칸에 안내문구 "파일 명을 정해주세요", 클릭해야 입력 시작, 띄어쓰기 포함 최대 12글자, 비우면 파일N)/종료. 슬롯마다 파일 이름(새로하기 때만 정함, 기본 파일1·파일2…), 일차, 저장 날짜(현실 시간) 표시. 저장은 슬롯별 `saves/slot_{번호}.json`. 불러오기 화면의 삭제 모드 → 슬롯 선택 → 확인 창(`UI/SaveDeletePopup`, 슬롯 칸 미리보기)으로 세이브 삭제 (→ `09_Save_Data_Test.md`)
 - [x] 일차 표시 UI (`UI/DayDisplay.cs`): 씬의 TMP 텍스트에 현재 일차를 표시한다. GameManager는 씬 재로드 후에도 남아 씬 UI 참조가 끊기므로, 텍스트 연결은 씬 쪽 컴포넌트가 맡는다. DebugMode로 일차를 바꾸면 바로 반영된다
+- [x] 소지금 표시 UI (`UI/GoldDisplay.cs`, 프리팹 `In-game Gold Box`): 하루(기상~취침) 동안만 보유 골드를 표시. 값이 바뀔 때만 갱신(조난 구출비용·DebugMode 반영), 취침 후 밤 흐름(`GameManager.IsNight`)에서는 숨김
 
 - [x] 디버그 모드 (`1. Scripts/DebugMode.cs`): 체크박스를 켜면 플레이 중 인스펙터에서 곡괭이/클로 단계, 소지금, 일차, 랜턴 남은 시간·정지를 실시간 조정. `MiningController`의 곡괭이 슬라이더는 제거 (곡괭이 단계는 `PlayerData.pickaxeLevel`만 기준). 디버그 모드를 켠 실행에서는 저장이 `save_debug.json`으로만 가서 지금 슬롯의 세이브 파일이 보호된다 (→ `09_Save_Data_Test.md`). 시작 화면 없이 `MainScene`을 바로 실행하면 디버그 모드가 자동으로 켜진다 (가장 최근 슬롯 데이터를 읽기만 함, 슬롯 파일 생성 없음)
 - [x] 상호작용 (`1. Scripts/Interaction/`): E키로 주변 오브젝트 실행. 지상 동굴 ↔ 광산 안 동굴 이동(`CaveEntrance`), 침대 → 일차 종료(`Bed`, 새 하루는 `Bed.wakeUpPoint` 기상 위치에서 시작). 타일맵은 그림만 맡고, 판정은 `Interactable` 레이어의 트리거 영역이 맡는다. 범위 안에 들어가면 그 대상의 E키 안내(`Interactable.prompt`, 비우면 안내 없음)를 켜고 벗어나면 끈다(`PlayerInteractor.Update`, 대상이 바뀔 때만 SetActive. 입력이 멈춘 동안·이벤트 없는 날의 표지판(`CanInteract`)은 안내 없음)
@@ -65,6 +66,7 @@
    - 완료: `TestItemCatalog` 에셋에 14개 품목 아이콘 연결
    - 완료 (2026-12-11, 코드): 엔딩 아이템 "운석 파괴"(`ItemTable.Meteor` = `meteor`). 사는 즉시 엔딩 컷신(`UI/EndingCutscene`, Animator 상태 재생) → 마지막 장면 그대로 암전 → "저장 중" 없이 저장 → 다음 날 계속. 한 번만 구매(`PlayerData.endingSeen`, 상점 줄 숨김). 엔딩 후 배경 전환(`Map/EndingBackground`)
    - 완료: 상점 화면 씬 배치·플레이 테스트 (2026-12-11)
+   - [ ] 상점 화면 소모 아이템 보유 개수 표시 (2026-12-14, 코드 완료 · 씬 연결 필요): `UI/ItemCountUI`(보기 전용, 클릭·사용 없음). 칸마다 아이템(Lv1~3·보조배터리·에너지 음료·커피·다이너마이트 합산)을 고르고, 보유량 + 배송 대기 개수(`includePending`)를 표시. 구매 시 `ShopUI.OnPurchased`로 갱신
    - 남은 것: 엔딩 Unity 에디터 작업 (→ 아래 "Unity 에디터에서 적용할 작업"의 C)
 4. [ ] **아이템별 개별 기능** (씬 연결·플레이 테스트 완료 2026-12-04. 남은 것은 아트·안내 문구)
    - 완료: 클로(벽타기 속도 × 클로 배율, `PlayerManager.ClimbSpeed`), 보조배터리(랜턴 3칸 회복, 가득 차 있으면 소모 안 함, `LanternManager.RestoreSegments`), 효과 수치 에셋 `ItemCatalog`(`GameManager.itemCatalog`로 연결, 상점 때 가격 등 항목 추가), `BuffManager`(지속 효과 남은 시간·배율, 효과 중 다시 쓰면 시간 추가) + 에너지 음료(20초, 채굴 시간 ÷1.2) / 커피(10초, 걷기·벽타기 ×1.2)

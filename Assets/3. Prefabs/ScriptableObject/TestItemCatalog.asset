@@ -38,67 +38,67 @@ MonoBehaviour:
   - id: pickaxe_2
     displayName: "\uB0B4\uAD6C\uB3C4 \uAC04\uB2F9\uAC04\uB2F9 \uB3CC \uAD2D\uC774"
     icon: {fileID: 21300000, guid: 069f588f0cf58cb4a9096f156b55cb26, type: 3}
-    price: 5
+    price: 10
     description: "\uC11D\uAE30\uC2DC\uB300"
   - id: pickaxe_3
     displayName: "\uCCA0\uB4E4\uC5C8\uB124 \uACE1\uAD2D\uC774"
     icon: {fileID: 21300000, guid: 48d7ce6c8c8a5964bbb5f64f309b6a0f, type: 3}
-    price: 25
+    price: 30
     description: "\uB4DC\uB514\uC5B4 \uBA40\uCA61\uD55C \uACE1\uAD2D\uC774\uB2E4!"
   - id: pickaxe_4
     displayName: "\uB2EC\uCF64\uD55C \uAD11\uBD80\uC758 \uD2F0\uD0C0\uB284 \uACE1\uAD2D\uC774"
     icon: {fileID: 21300000, guid: 9fccd9576d4d1714bb9614e16e767150, type: 3}
-    price: 75
-    description: "(\uBA39\uC9C0 \uB9C8\uC138\uC694. \uAD11\uBB3C\uC5D0 \uC591\uBCF4\uD558\uC138\uC694.)"
+    price: 150
+    description: "\uBA39\uC9C0 \uB9C8\uC138\uC694. \n\uAD11\uBB3C\uC5D0 \uC591\uBCF4\uD558\uC138\uC694."
   - id: pickaxe_5
     displayName: "\uB7EC\uBE0C \uD038\uC758 \uD558\uD2B8 \uACE1\uAD2D\uC774"
     icon: {fileID: 21300000, guid: 027f53a6dcd8936419ff6a4c2603b664, type: 3}
-    price: 150
+    price: 350
     description: "\uC0AC\uB791\uC758 \uD798\uC73C\uB85C~~"
   - id: pickaxe_6
     displayName: "??\uC758 \uC560\uCC29 \uC694\uC220\uBD09 \uACE1\uAD2D\uC774"
     icon: {fileID: 21300000, guid: 070315e53c8c3314a8ad717130a8138b, type: 3}
-    price: 500
+    price: 800
     description: "\uC0E4\uB77C\uB791~~\u2665"
   - id: claw_1
     displayName: "\uD074\uB85C +1"
     icon: {fileID: 8128506954869162290, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
     price: 50
-    description: "\uBCBD\uC744 \uBE60\uB974\uAC8C \uC62C\uB77C\uAC08 \uC218 \uC788\uB2E4"
+    description: "\uBCBD\uC744 \uBE60\uB974\uAC8C\n\uC62C\uB77C\uAC08 \uC218 \uC788\uB2E4"
   - id: claw_2
     displayName: "\uD074\uB85C +2"
     icon: {fileID: -5635811073146980540, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
     price: 100
-    description: "\uBCBD\uC744 \uC5C4\uCCAD \uBE60\uB974\uAC8C \uC62C\uB77C\uAC08
+    description: "\uBCBD\uC744 \uC5C4\uCCAD \uBE60\uB974\uAC8C\n\uC62C\uB77C\uAC08
       \uC218 \uC788\uB2E4"
   - id: claw_3
     displayName: "\uD074\uB85C +3"
     icon: {fileID: -902107286330457406, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
     price: 150
-    description: "\uBCBD\uC744 \uC5C4\uCCAD \uC5C4\uCCAD \uC5C4\uCCAD\uB098\uAC8C
-      \uBE60\uB974\uAC8C \uC62C\uB77C\uAC08 \uC218 \uC788\uB2E4"
+    description: "\uBCBD\uC744 \uC5C4\uCCAD \uC5C4\uCCAD \uC5C4\uCCAD\uB098\uAC8C\n\uBE60\uB974\uAC8C
+      \uC62C\uB77C\uAC08 \uC218 \uC788\uB2E4"
   - id: dynamite_1
     displayName: "\uB2E4\uC774\uB108\uB9C8\uC774\uD2B8 Lv1"
     icon: {fileID: -831449396580748583, guid: c613416689cf7f94ab5dc2ee6f5ef202, type: 3}
-    price: 2
+    price: 25
     description: "\uD391!\n\uB108\uBB34 \uAE4A\uC774 \uB4E4\uC5B4\uAC00\uBA74\n\uC548
       \uD130\uC9C8\uC218\uB3C4...?"
   - id: dynamite_2
     displayName: "\uB2E4\uC774\uB108\uB9C8\uC774\uD2B8 Lv2"
     icon: {fileID: -6358712009512407886, guid: ff365b5fbae53ef4aaccc3e2b84df29b, type: 3}
-    price: 15
+    price: 45
     description: "\uD37C\uBC99!\n\uB108\uBB34 \uAE4A\uC774 \uB4E4\uC5B4\uAC00\uBA74\n\uC548
       \uD130\uC9C8\uC218\uB3C4...?"
   - id: dynamite_3
     displayName: "\uB2E4\uC774\uB108\uB9C8\uC774\uD2B8 Lv3"
     icon: {fileID: -2784297821070109299, guid: 788f3d24cdc4b1248b22775582a8f971, type: 3}
-    price: 50
+    price: 75
     description: "\uD37C\uBC99 \uD37C\uBC84\uBC99!"
   - id: battery
     displayName: "\uC77C\uD68C\uC6A9 \uBCF4\uC870\uBC30\uD130\uB9AC"
     icon: {fileID: 6899610569925879148, guid: ad33f2e7f174bee45b416bcbf648ab1f, type: 3}
     price: 50
-    description: "\uB79C\uD134\uC758 \uBC30\uD130\uB9AC 3\uCE78\uC744 \uCDA9\uC804\uC2DC\uD0AC
+    description: "\uB79C\uD134\uC758 \uBC30\uD130\uB9AC 3\uCE78\uC744\n\uCDA9\uC804\uC2DC\uD0AC
       \uC218 \uC788\uB2E4"
   - id: energy_drink
     displayName: "\uC5D0\uB108\uC9C0 \uC74C\uB8CC"

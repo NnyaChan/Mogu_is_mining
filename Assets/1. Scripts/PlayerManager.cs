@@ -11,7 +11,8 @@ public class PlayerManager : MonoBehaviour
     [SerializeField] CapsuleCollider2D collider; //플레이어의 콜라이더
     [SerializeField] Rigidbody2D rigid; //플레이어의 리지드바디
     [SerializeField] private LayerMask groundLayer; //바닥으로 인식할 레이어.
-    [SerializeField] int surfaceClimbRows = 1; //맵 최상단 위로 벽타기가 가능한 줄 수 (1 = 지상 한 줄)
+    [SerializeField] int bedrockRows = 2; //맵 최상단 위에 BackTile로 깐 배드락 줄 수. 광산 안처럼 취급한다 (벽타기 시작·해제, 판 칸처럼 이동)
+    [SerializeField] int surfaceClimbRows = 1; //배드락 위로 벽타기가 가능한 줄 수 (1 = 지상 한 줄)
 
     //TileBreaker에서 가져오는 참조 (인스펙터에 따로 넣을 필요 없음)
     Tilemap frontTilemap;
@@ -194,21 +195,22 @@ public class PlayerManager : MonoBehaviour
     }
 
     //PlayerInput 이벤트: Player/Climbing
-    //스페이스바를 누르면 방향키 없이 바로 벽타기를 시작한다. 시작하면 위로 뛰어오르는 점프를 먼저 한다.
+    //발이 땅에 닿아 있을 때 스페이스바를 누르면 방향키 없이 바로 벽타기를 시작한다. 시작하면 위로 뛰어오르는 점프를 먼저 한다.
     //벽타기 중(점프 끝난 뒤)에 다시 누르면 벽타기를 해제한다.
     //Value 타입 액션이라 한 번 누를 때 started·performed가 둘 다 오므로, performed에서만 처리한다 (뗄 때 canceled도 무시)
     public void ClimbCheck(InputAction.CallbackContext context)
     {
         if (!context.performed || context.ReadValue<float>() <= 0f) return;
         if (InputLocked || IsThrowing || IsClimbJumping) return;
-        if (backTilemap.WorldToCell(this.transform.position).y > generator.TopCellY) return; //지상(맵 최상단 위)에서는 벽타기를 시작할 수 없다
+        if (backTilemap.WorldToCell(this.transform.position).y > ClimbAreaTopCellY) return; //지상(맵 최상단 + 배드락 위)에서는 벽타기를 시작할 수 없다
         if (!isClimb)
         {
+            if (!IsGrounded()) return; //벽타기는 발이 땅에 닿아 있을 때만 시작할 수 있다 (떨어지는 중에는 불가)
             climbTime = 1f; //벽타기 시작 후 1초 동안은 바닥에 닿아도 벽타기가 끝나지 않는다 (점프가 있으면 점프가 끝난 뒤 다시 채운다)
             isClimb = true;
             if (anim != null) anim.SetClimbModel(true);
             rigid.gravityScale = 0;
-            rigid.linearVelocity = Vector2.zero; //낙하 중에 시작해도 남은 속도로 흘러가지 않게
+            rigid.linearVelocity = Vector2.zero; //남은 속도로 흘러가지 않게
             Debug.Log("[플레이어] 벽타기 시작");
             BeginClimbJump();
         }
@@ -299,6 +301,9 @@ public class PlayerManager : MonoBehaviour
         CinemachineCore.OnTargetObjectWarped(this.transform, delta); //카메라가 감쇠로 끌려가지 않고 바로 따라오게 한다
     }
 
+    //벽타기 구역의 맨 위 줄: 맵 최상단 + 그 위 배드락 줄. 이보다 위는 지상
+    int ClimbAreaTopCellY => generator.TopCellY + bedrockRows;
+
     //벽타기 중 해당 위치(월드 좌표)로 이동할 수 있는지 판정한다.
     bool CanClimbTo(Vector3 worldPos)
     {
@@ -307,14 +312,14 @@ public class PlayerManager : MonoBehaviour
         if (cell.x < generator.LeftCellX || cell.x > generator.RightCellX) return false; //맵 가로 범위 밖
         if (cell.y < generator.BottomCellY) return false; //맵 바닥 아래
 
-        //맵 안쪽: 파낸 칸(블록 없음 + 뒷배경 타일 있음)만 가능. 하늘이 보이는 빈 칸은 불가
-        if (cell.y <= generator.TopCellY)
+        //맵 안쪽 + 배드락 줄: 파낸 칸(블록 없음 + 뒷배경 타일 있음)만 가능. 하늘이 보이는 빈 칸은 불가
+        if (cell.y <= ClimbAreaTopCellY)
         {
             return frontTilemap.GetTile(cell) == null && backTilemap.GetTile(cell) != null;
         }
 
-        //맵 최상단 위(지상 줄): surfaceClimbRows 줄 높이까지 허용
-        return cell.y <= generator.TopCellY + surfaceClimbRows
+        //배드락 위(지상 줄): surfaceClimbRows 줄 높이까지 허용
+        return cell.y <= ClimbAreaTopCellY + surfaceClimbRows
             && frontTilemap.GetTile(cell) == null;
     }
 

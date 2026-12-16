@@ -24,6 +24,7 @@ public class GameManager : MonoBehaviour
     public BlockCatalog BlockCatalog => blockCatalog; //광물 가격·아이콘 (획득 팝업 등). 연결되지 않았으면 null
     public MarketEvent TodayMarketEvent { get; private set; } //오늘의 시세 이벤트 (없는 날은 null). 게임 씬이 열릴 때 고른다
     public bool RescuedToday { get; private set; } //오늘 조난해 지상으로 구조되었는가 (광산 재입장 불가). 씬이 열릴 때 false
+    public bool IsNight { get; private set; } //취침 후 밤 흐름(암전 → 정산 → 상점 → 저장) 중인가. 조난 구조 중에는 false. 씬이 열릴 때 false
 
     //디버그 세션: DebugMode를 한 번이라도 켜면 이번 실행이 끝날 때까지 true.
     //이 동안의 자동저장은 save_debug.json에만 일어나고, 지금 슬롯의 세이브 파일은 변경되지 않는다.
@@ -52,7 +53,9 @@ public class GameManager : MonoBehaviour
             SceneManager.sceneLoaded += OnSceneLoaded;
             //시작 화면을 거치지 않고 게임 씬을 바로 실행하면(에디터 테스트) 디버그 세션으로 시작한다.
             //가장 최근 슬롯의 데이터를 읽기만 하고(슬롯이 없으면 1일차 새 데이터, 슬롯 파일은 만들지 않음) 저장은 save_debug.json에만 된다.
-            if (SaveSystem.CurrentSlot <= 0)
+            //시작 화면 씬에 놓인 GameManager는 슬롯을 고르기 전이라 CurrentSlot이 0인 것이 정상이므로 디버그 세션으로 보지 않는다.
+            bool inTitleScene = SceneManager.GetActiveScene().name == titleSceneName;
+            if (SaveSystem.CurrentSlot <= 0 && !inTitleScene)
             {
                 StartedWithoutTitle = true;
                 SaveSystem.CurrentSlot = SaveSystem.GetLatestSlotId(); //슬롯이 없으면 0 → Load가 null → 새 데이터
@@ -161,6 +164,7 @@ public class GameManager : MonoBehaviour
 
     IEnumerator EndDayRoutine(bool escapedNearSurface)
     {
+        IsNight = true; //하루(기상~취침) 동안만 쓰는 HUD(GoldDisplay 등)는 이때 숨는다
         Debug.Log($"[{Day}일차 종료]{(RescuedToday ? " (조난 구조된 날)" : "")}{(escapedNearSurface ? " (지하 상단에서 랜턴 소진, 귀환 처리)" : "")}");
 
         //정산 금액 계산 (밤 흐름: 암전 → 정산 → 상점 → 저장 → 재로드). 획득액으로 까마귀 여부를 정하므로 암전보다 먼저 계산만 한다.
@@ -312,6 +316,7 @@ public class GameManager : MonoBehaviour
 
         State = GameState.Playing;
         RescuedToday = false;
+        IsNight = false;
         SetPaused(false); //멈춘 채로 씬이 바뀌어도 새 씬은 흐르는 시간으로 시작
         Debug.Log($"[{Day}일차 시작]");
     }

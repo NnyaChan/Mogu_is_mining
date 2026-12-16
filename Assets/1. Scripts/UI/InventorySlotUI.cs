@@ -11,7 +11,7 @@ public class InventorySlotUI : MonoBehaviour, IPointerClickHandler
 {
     [SerializeField] Image iconImage;      //선택: 아이템 아이콘 Image (개수 0이면 어둡게)
     [SerializeField] TMP_Text countText;   //선택: 보유 개수 (예: x2). 다이너마이트 Lv1~3처럼 개수를 따로 안 보여주는 칸은 비워 둔다
-    [SerializeField] string countFormat = "x{0}";                         //{0} 자리에 개수
+    [SerializeField] string countFormat = "{0}";                         //{0} 자리에 개수
     [SerializeField] Color emptyColor = new Color(0.35f, 0.35f, 0.35f, 1f); //개수 0일 때 아이콘 색
 
     InventoryUI owner;

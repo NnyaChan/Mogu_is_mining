@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using TMPro;
@@ -26,6 +27,9 @@ public class ShopUI : MonoBehaviour, ISavingIndicator
     PlayerData data;
     bool confirmed;
     bool endingRequested; //엔딩 아이템을 샀음 → Show가 컷신을 재생한다
+
+    //물건을 하나 샀을 때 (산 품목 ID). ItemCountUI가 구독해서 개수 표시를 갱신한다.
+    public event Action<string> OnPurchased;
 
     //상점을 띄울 수 있는가. 아니면 GameManager가 상점을 건너뛴다 (넘어가기를 기다릴 방법이 없으므로)
     public bool IsReady => panel != null && nextButton != null && slotPrefab != null && content != null;
@@ -89,6 +93,7 @@ public class ShopUI : MonoBehaviour, ISavingIndicator
         if (data == null || confirmed || endingRequested) return;
         if (!Shop.TryBuy(data, slot.Entry)) return;
         Refresh();
+        OnPurchased?.Invoke(slot.Entry.id);
         if (ItemTable.IsEndingItem(slot.Entry.id)) endingRequested = true;
     }
 
